@@ -75,6 +75,21 @@
         "description": "本機MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "基地台",
+          "change_broker": "變更已儲存的代理伺服器設定"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "本機MQTT (SBS50)",
+        "description": "若基地台已向 Home Assistant 的代理伺服器發佈訊息，請保留現有設定。只在必要時變更。",
+        "menu_options": {
+          "local_mqtt_existing": "使用現有設定",
+          "local_mqtt_broker": "變更已儲存的代理伺服器設定"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "本機MQTT (SBS50)",
+        "description": "請使用 SBS50 可存取的 IPv4 位址、連接埠及專用帳號。使用 Mosquitto 時，請填寫 Home Assistant 主機的區域網路位址及應用程式網路設定中開放的連接埠。",
+        "data": {
           "host": "代理伺服器IPv4位址",
           "port": "代理伺服器連接埠",
           "username": "使用者名稱",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "請先將 Home Assistant 的 MQTT 整合連線至代理伺服器。",
+      "local_mqtt_invalid_host": "請輸入代理伺服器的 IPv4 位址，而非主機名稱或 URL。",
       "invalid_recording_media_path": "請使用 /media 下的資料夾。",
       "local_mqtt_failed": "無法設定本機MQTT。"
     },
     "abort": {
+      "local_mqtt_existing": "基地台設定未變更。可在裝置連線設定中讓支援的偵測器僅使用本機 MQTT。",
+      "local_mqtt_unavailable": "請先將 Home Assistant 的 MQTT 整合連線至代理伺服器。",
       "no_options": "此 X-Sense 帳戶沒有可設定選項。",
       "local_mqtt_configured": "設定已傳送；請在X-Sense應用程式中檢查連線。"
     }

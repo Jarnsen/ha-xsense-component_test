@@ -392,9 +392,21 @@
       },
       "local_mqtt": {
         "title": "Lokales MQTT (SBS50)",
-        "description": "Lokales MQTT: SBS50 → Home Assistant MQTT.",
+        "description": "Wählen Sie eine Basisstation. X-Sense verwendet die vorhandene MQTT-Verbindung von Home Assistant für lokale Meldungen.",
+        "data": {"station": "Basisstation", "change_broker": "Gespeicherte Broker-Einstellungen ändern"}
+      },
+      "local_mqtt_path": {
+        "title": "SBS50-MQTT-Einstellungen",
+        "description": "Verwenden Sie die bestehenden Einstellungen, wenn die Basisstation bereits an Ihren Home Assistant MQTT-Broker sendet. Richten Sie den Broker nur bei Bedarf ein oder wenn er sich geändert hat.",
+        "menu_options": {
+          "local_mqtt_existing": "Bestehende Einstellungen verwenden",
+          "local_mqtt_broker": "Broker der Basisstation einrichten oder ändern"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "SBS50-Broker-Einstellungen",
+        "description": "Verwenden Sie eine Broker-Adresse und einen Port, die die SBS50 erreichen kann. Für die Mosquitto-App verwenden Sie die LAN-IPv4-Adresse des Home-Assistant-Hosts und den in den Netzwerkeinstellungen der App freigegebenen MQTT-Port. Verwenden Sie das Konto der Basisstation. Die Zugangsdaten werden über X-Sense an die Basisstation gesendet und nicht in dieser Integration gespeichert.",
         "data": {
-          "station": "Basisstation",
           "host": "IPv4-Adresse des Brokers",
           "port": "Broker-Port",
           "username": "Benutzername",
@@ -416,10 +428,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Verbinden Sie zuerst die MQTT-Integration von Home Assistant mit Ihrem Broker.",
+      "local_mqtt_invalid_host": "Geben Sie die IPv4-Adresse des Brokers ein, keinen Hostnamen und keine URL.",
       "invalid_recording_media_path": "Verwenden Sie einen Ordner unter /media.",
       "local_mqtt_failed": "Lokales MQTT konnte nicht eingerichtet werden."
     },
     "abort": {
+      "local_mqtt_existing": "Die Einstellungen der Basisstation wurden nicht geändert. Unter Geräteverbindung können Sie unterstützte Melder auf lokales MQTT umstellen.",
+      "local_mqtt_unavailable": "Verbinden Sie zuerst die MQTT-Integration von Home Assistant mit Ihrem Broker.",
       "no_options": "Für dieses X-Sense-Konto gibt es keine konfigurierbaren Optionen.",
       "local_mqtt_configured": "Einstellungen gesendet; Verbindung in der X-Sense-App prüfen."
     }

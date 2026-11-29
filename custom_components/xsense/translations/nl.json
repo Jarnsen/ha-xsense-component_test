@@ -75,6 +75,21 @@
         "description": "Lokale MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Basisstation",
+          "change_broker": "Opgeslagen brokerinstellingen wijzigen"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Lokale MQTT (SBS50)",
+        "description": "Behoud de instellingen als het station al naar de broker van Home Assistant publiceert. Wijzig ze alleen indien nodig.",
+        "menu_options": {
+          "local_mqtt_existing": "Bestaande instellingen gebruiken",
+          "local_mqtt_broker": "Opgeslagen brokerinstellingen wijzigen"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Lokale MQTT (SBS50)",
+        "description": "Gebruik een IPv4-adres en poort die de SBS50 kan bereiken, en het brokeraccount van het station. Gebruik voor Mosquitto het LAN-adres van de Home Assistant-host en de poort die in de netwerkinstellingen is geopend.",
+        "data": {
           "host": "IPv4-adres van de broker",
           "port": "Brokerpoort",
           "username": "Gebruikersnaam",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Verbind eerst de MQTT-integratie van Home Assistant met de broker.",
+      "local_mqtt_invalid_host": "Vul het IPv4-adres van de broker in, geen hostnaam of URL.",
       "invalid_recording_media_path": "Gebruik een map onder /media.",
       "local_mqtt_failed": "Lokale MQTT kon niet worden ingesteld."
     },
     "abort": {
+      "local_mqtt_existing": "De stationsinstellingen zijn niet gewijzigd. Kies bij apparaatverbinding voor alleen lokale MQTT op ondersteunde melders.",
+      "local_mqtt_unavailable": "Verbind eerst de MQTT-integratie van Home Assistant met de broker.",
       "no_options": "Er zijn geen configureerbare opties voor dit X-Sense-account.",
       "local_mqtt_configured": "Instellingen verzonden; controleer de verbinding in de X-Sense-app."
     }

@@ -75,6 +75,21 @@
         "description": "Lokalni MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Bazna stanica",
+          "change_broker": "Promijeni spremljene postavke posrednika"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Lokalni MQTT (SBS50)",
+        "description": "Zadržite postavke ako stanica već šalje podatke na posrednik Home Assistanta. Mijenjajte ih samo po potrebi.",
+        "menu_options": {
+          "local_mqtt_existing": "Koristi postojeće postavke",
+          "local_mqtt_broker": "Promijeni spremljene postavke posrednika"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Lokalni MQTT (SBS50)",
+        "description": "Koristite IPv4 adresu i priključak dostupne SBS50 te njegov račun. Za Mosquitto koristite LAN adresu računala Home Assistant i priključak izložen u mrežnim postavkama.",
+        "data": {
           "host": "IPv4 adresa posrednika",
           "port": "Port posrednika",
           "username": "Korisničko ime",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Prvo povežite MQTT integraciju Home Assistanta s posrednikom.",
+      "local_mqtt_invalid_host": "Unesite IPv4 adresu posrednika, ne naziv računala ili URL.",
       "invalid_recording_media_path": "Koristite mapu ispod /media.",
       "local_mqtt_failed": "Lokalni MQTT nije moguće postaviti."
     },
     "abort": {
+      "local_mqtt_existing": "Postavke stanice nisu promijenjene. U postavkama veze uređaja odaberite samo lokalni MQTT za podržane detektore.",
+      "local_mqtt_unavailable": "Prvo povežite MQTT integraciju Home Assistanta s posrednikom.",
       "no_options": "Nema konfigurabilnih opcija za ovaj X-Sense račun.",
       "local_mqtt_configured": "Postavke su poslane; provjerite vezu u aplikaciji X-Sense."
     }

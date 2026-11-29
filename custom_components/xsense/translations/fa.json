@@ -75,6 +75,21 @@
         "description": "MQTT محلی: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "ایستگاه پایه",
+          "change_broker": "تغییر تنظیمات ذخیره‌شدهٔ کارگزار"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "MQTT محلی (SBS50)",
+        "description": "اگر ایستگاه در کارگزار Home Assistant پیام منتشر می‌کند، تنظیمات فعلی را حفظ کنید. فقط در صورت نیاز آن‌ها را تغییر دهید.",
+        "menu_options": {
+          "local_mqtt_existing": "استفاده از تنظیمات فعلی",
+          "local_mqtt_broker": "تغییر تنظیمات ذخیره‌شدهٔ کارگزار"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "MQTT محلی (SBS50)",
+        "description": "نشانی IPv4 و درگاه قابل دسترس برای SBS50 و حساب کارگزار آن را وارد کنید. برای Mosquitto از نشانی LAN میزبان Home Assistant و درگاه منتشرشده در تنظیمات شبکه استفاده کنید.",
+        "data": {
           "host": "نشانی IPv4 کارگزار",
           "port": "درگاه کارگزار",
           "username": "نام کاربری",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "ابتدا یکپارچه‌سازی MQTT در Home Assistant را به کارگزار متصل کنید.",
+      "local_mqtt_invalid_host": "نشانی IPv4 کارگزار را وارد کنید، نه نام میزبان یا URL.",
       "invalid_recording_media_path": "از پوشه ای در زیر /media استفاده کنید.",
       "local_mqtt_failed": "پیکربندی MQTT محلی ناموفق بود."
     },
     "abort": {
+      "local_mqtt_existing": "تنظیمات ایستگاه تغییر نکرد. از بخش اتصال دستگاه، MQTT صرفاً محلی را برای آشکارسازهای پشتیبانی‌شده انتخاب کنید.",
+      "local_mqtt_unavailable": "ابتدا یکپارچه‌سازی MQTT در Home Assistant را به کارگزار متصل کنید.",
       "no_options": "هیچ گزینه قابل تنظیمی برای این حساب X-Sense وجود ندارد.",
       "local_mqtt_configured": "تنظیمات ارسال شد؛ اتصال را در برنامه X-Sense بررسی کنید."
     }

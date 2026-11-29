@@ -75,6 +75,21 @@
         "description": "MQTT מקומי: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "תחנת בסיס",
+          "change_broker": "שינוי הגדרות המתווך השמורות"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "MQTT מקומי (SBS50)",
+        "description": "השאירו את ההגדרות אם התחנה כבר מפרסמת למתווך של Home Assistant. שנו אותן רק לפי הצורך.",
+        "menu_options": {
+          "local_mqtt_existing": "שימוש בהגדרות הקיימות",
+          "local_mqtt_broker": "שינוי הגדרות המתווך השמורות"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "MQTT מקומי (SBS50)",
+        "description": "השתמשו בכתובת IPv4 וביציאה הזמינות ל־SBS50 ובחשבון המתווך שלו. עבור Mosquitto השתמשו בכתובת הרשת המקומית של Home Assistant וביציאה שנחשפה בהגדרות הרשת.",
+        "data": {
           "host": "כתובת IPv4 של המתווך",
           "port": "יציאת המתווך",
           "username": "שם משתמש",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "תחילה חברו את שילוב MQTT של Home Assistant למתווך.",
+      "local_mqtt_invalid_host": "הזינו את כתובת ה־IPv4 של המתווך, לא שם מארח או כתובת URL.",
       "invalid_recording_media_path": "השתמש בתיקייה תחת /media.",
       "local_mqtt_failed": "הגדרת MQTT מקומי נכשלה."
     },
     "abort": {
+      "local_mqtt_existing": "הגדרות התחנה לא שונו. בהגדרות חיבור ההתקן בחרו MQTT מקומי בלבד עבור גלאים נתמכים.",
+      "local_mqtt_unavailable": "תחילה חברו את שילוב MQTT של Home Assistant למתווך.",
       "no_options": "אין אפשרויות הניתנות להגדרה עבור חשבון X-Sense זה.",
       "local_mqtt_configured": "ההגדרות נשלחו; יש לבדוק את החיבור באפליקציית X-Sense."
     }

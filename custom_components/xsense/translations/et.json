@@ -75,6 +75,21 @@
         "description": "Kohalik MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Tugijaam",
+          "change_broker": "Muuda salvestatud maakleri seadeid"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Kohalik MQTT (SBS50)",
+        "description": "Kasuta praegusi seadeid, kui jaam juba saadab teateid Home Assistanti maaklerisse. Muuda neid ainult vajadusel.",
+        "menu_options": {
+          "local_mqtt_existing": "Kasuta olemasolevaid seadeid",
+          "local_mqtt_broker": "Muuda salvestatud maakleri seadeid"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Kohalik MQTT (SBS50)",
+        "description": "Kasuta SBS50-le kättesaadavat IPv4-aadressi ja porti ning selle maaklerikontot. Mosquitto puhul kasuta Home Assistanti hosti LAN-aadressi ja võrgu seadetes avaldatud porti.",
+        "data": {
           "host": "Maakleri IPv4-aadress",
           "port": "Maakleri port",
           "username": "Kasutajanimi",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Ühenda Home Assistanti MQTT-integratsioon esmalt maakleriga.",
+      "local_mqtt_invalid_host": "Sisesta maakleri IPv4-aadress, mitte hostinimi ega URL.",
       "invalid_recording_media_path": "Kasutage /media all olevat kausta.",
       "local_mqtt_failed": "Kohaliku MQTT seadistamine ebaõnnestus."
     },
     "abort": {
+      "local_mqtt_existing": "Jaama seadeid ei muudetud. Toetatud andurite puhul vali seadme ühenduse alt ainult kohalik MQTT.",
+      "local_mqtt_unavailable": "Ühenda Home Assistanti MQTT-integratsioon esmalt maakleriga.",
       "no_options": "Selle X-Sense konto jaoks pole konfigureeritavaid valikuid.",
       "local_mqtt_configured": "Seaded saadetud; kontrollige ühendust X-Sense’i rakenduses."
     }

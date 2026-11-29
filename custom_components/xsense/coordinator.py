@@ -234,6 +234,22 @@ class XSenseDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._sbs0a_pending_settings: set[tuple[str, str]] = set()
         self._pending_paired_schedules: set[tuple[str, str, str]] = set()
 
+    async def async_local_mqtt_enabled(self, station: Station) -> bool | None:
+        """Read the app's saved MQTT enable flag without exposing broker credentials."""
+        async with self._async_operation():
+            if self.xsense is None:
+                return None
+            async with asyncio.timeout(10):
+                response = await self.xsense.get_local_mqtt_settings(station)
+            state = response.get("state") if isinstance(response, dict) else None
+            reported = state.get("reported") if isinstance(state, dict) else None
+            enabled = reported.get("haEnable") if isinstance(reported, dict) else None
+            if enabled == "1":
+                return True
+            if enabled == "0":
+                return False
+            return None
+
     async def async_configure_local_mqtt(
         self, station: Station, *, enabled: bool, host: str, port: int,
         username: str, password: str,

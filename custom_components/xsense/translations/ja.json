@@ -75,6 +75,21 @@
         "description": "ローカルMQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "ベースステーション",
+          "change_broker": "保存済みのブローカー設定を変更"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "ローカルMQTT (SBS50)",
+        "description": "ステーションがすでに Home Assistant のブローカーに送信している場合は、現在の設定をそのまま使用してください。変更は必要な場合だけ行います。",
+        "menu_options": {
+          "local_mqtt_existing": "既存の設定を使用",
+          "local_mqtt_broker": "保存済みのブローカー設定を変更"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "ローカルMQTT (SBS50)",
+        "description": "SBS50 が接続できる IPv4 アドレスとポート、および専用アカウントを使います。Mosquitto では Home Assistant ホストの LAN アドレスとネットワーク設定で公開されたポートを使います。",
+        "data": {
           "host": "ブローカーのIPv4アドレス",
           "port": "ブローカーのポート",
           "username": "ユーザー名",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "先に Home Assistant の MQTT 統合をブローカーに接続してください。",
+      "local_mqtt_invalid_host": "ホスト名や URL ではなく、ブローカーの IPv4 アドレスを入力してください。",
       "invalid_recording_media_path": "/media の下のフォルダーを使用します。",
       "local_mqtt_failed": "ローカルMQTTを設定できませんでした。"
     },
     "abort": {
+      "local_mqtt_existing": "ステーションの設定は変更されていません。対応する検知器をローカル MQTT 専用にするには、機器の接続設定を選択してください。",
+      "local_mqtt_unavailable": "先に Home Assistant の MQTT 統合をブローカーに接続してください。",
       "no_options": "この X-Sense アカウントには構成可能なオプションはありません。",
       "local_mqtt_configured": "設定を送信しました。X-Senseアプリで接続を確認してください。"
     }

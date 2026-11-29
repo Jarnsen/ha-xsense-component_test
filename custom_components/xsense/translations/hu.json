@@ -75,6 +75,21 @@
         "description": "Helyi MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Bázisállomás",
+          "change_broker": "Mentett brokerbeállítások módosítása"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Helyi MQTT (SBS50)",
+        "description": "Tartsa meg a beállításokat, ha az állomás már a Home Assistant brokeréhez küld adatot. Csak szükség esetén módosítsa őket.",
+        "menu_options": {
+          "local_mqtt_existing": "Korábbi beállítások használata",
+          "local_mqtt_broker": "Mentett brokerbeállítások módosítása"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Helyi MQTT (SBS50)",
+        "description": "Az SBS50 számára elérhető IPv4-címet, portot és saját brokerfiókját használja. Mosquitto esetén adja meg a Home Assistant-gép LAN-címét és a hálózati beállításokban közzétett portot.",
+        "data": {
           "host": "Közvetítő IPv4-címe",
           "port": "Közvetítő portja",
           "username": "Felhasználónév",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Először csatlakoztassa a Home Assistant MQTT-integrációját a brokerhez.",
+      "local_mqtt_invalid_host": "A broker IPv4-címét adja meg, ne gépnevet vagy URL-t.",
       "invalid_recording_media_path": "Használjon egy mappát a /media alatt.",
       "local_mqtt_failed": "A helyi MQTT beállítása sikertelen."
     },
     "abort": {
+      "local_mqtt_existing": "Az állomás beállításai nem változtak. Az eszköz kapcsolatánál állítható be a csak helyi MQTT a támogatott érzékelőkhöz.",
+      "local_mqtt_unavailable": "Először csatlakoztassa a Home Assistant MQTT-integrációját a brokerhez.",
       "no_options": "Ehhez az X-Sense-fiókhoz nincsenek konfigurálható beállítások.",
       "local_mqtt_configured": "Beállítások elküldve; ellenőrizze a kapcsolatot az X-Sense alkalmazásban."
     }
