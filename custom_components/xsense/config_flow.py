@@ -672,18 +672,23 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
                 self._local_mqtt_station = (user_input["station"], station.sn)
                 coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
                 try:
-                    enabled = (
-                        await coordinator.async_local_mqtt_enabled(station)
+                    configuration = (
+                        await coordinator.async_local_mqtt_configuration(station)
                         if coordinator is not None else None
                     )
                 except (XSenseError, HomeAssistantError, ValueError, OSError, aiohttp.ClientError):
-                    enabled = None
+                    configuration = None
                 if self._selected_local_mqtt_station() is None:
                     return await self.async_step_local_mqtt()
+                enabled, station_endpoint = configuration or (None, None)
                 if enabled is False or user_input.get("change_broker"):
                     return await self.async_step_local_mqtt_broker()
-                if enabled is True:
-                    return await self.async_step_local_mqtt_existing()
+                if enabled is True and station_endpoint is not None:
+                    broker = _local_mqtt_broker_suggestions(self.hass)
+                    if broker:
+                        if station_endpoint == (broker["host"], broker["port"]):
+                            return await self.async_step_local_mqtt_existing()
+                        return await self.async_step_local_mqtt_broker()
                 return self.async_show_menu(
                     step_id="local_mqtt_path",
                     menu_options=["local_mqtt_existing", "local_mqtt_broker"],

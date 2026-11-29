@@ -10,8 +10,11 @@ menu. This follows the X-Sense Android app's Home Assistant configuration path.
 2. Open the X-Sense integration options and choose **Set up SBS50 broker**.
 3. Select the base station. The integration uses Home Assistant's existing
    MQTT connection to receive reports and checks the station's saved MQTT
-   setting through X-Sense. If already enabled, the broker form is skipped
-   unless you select **Change saved broker settings**. For provisioning, an
+   setting through X-Sense. The broker form is skipped only when MQTT is
+   enabled on the station and its saved address and port match Home Assistant's
+   broker. When the addresses cannot be compared, confirm whether the SBS50
+   already uses the same broker. Use **Change saved broker settings** to
+   explicitly reconfigure a station. For provisioning, an
    identifiable LAN IPv4 address and port from Home Assistant's MQTT setup
    are suggested when available. Confirm or enter the endpoint the SBS50
    can reach, and supply the broker login created for the SBS50.

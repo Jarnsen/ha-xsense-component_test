@@ -92,12 +92,14 @@ def connected_home_assistant_mqtt(monkeypatch):
     monkeypatch.setattr(ha_mqtt, "is_connected", lambda _hass: True)
 
 
-def make_flow(*, enabled=False):
+def make_flow(*, enabled=False, station_endpoint=None):
     entry = SimpleNamespace(entry_id="local", options={"existing": "kept"})
     client = SimpleNamespace(configure_local_mqtt=AsyncMock())
     station = SimpleNamespace(type="SBS50", sn="s", name="Base")
     coordinator = SimpleNamespace(async_configure_local_mqtt=client.configure_local_mqtt,
-                                  async_local_mqtt_enabled=AsyncMock(return_value=enabled),
+                                  async_local_mqtt_configuration=AsyncMock(return_value=(
+                                      (enabled, station_endpoint) if enabled is not None else None
+                                  )),
                                   data={"stations": {"s": station}, "devices": {}})
     flow = XSenseOptionsFlow(entry)
     flow.hass = SimpleNamespace(data={"xsense": {"local": coordinator}})
@@ -122,14 +124,51 @@ async def test_local_mqtt_form_and_success_do_not_store_credentials():
 
 
 @pytest.mark.asyncio
-async def test_local_mqtt_existing_skips_broker_form_and_does_not_read_ha_settings():
-    flow, entry, client, coordinator = make_flow(enabled=True)
-    flow.hass.config_entries = SimpleNamespace(async_entries=Mock(side_effect=AssertionError))
+async def test_local_mqtt_matching_broker_skips_form_without_reading_credentials():
+    flow, entry, client, coordinator = make_flow(enabled=True, station_endpoint=("192.168.1.9", 1883))
+
+    class NonsecretSettings(dict):
+        def get(self, key, default=None):
+            assert key not in {"username", "password"}
+            return super().get(key, default)
+
+    set_ha_broker(flow, data=NonsecretSettings(broker="192.168.1.9", port=1883, password="secret"))
     result = await flow.async_step_local_mqtt({"station": "s"})
     assert result["reason"] == "local_mqtt_existing"
-    coordinator.async_local_mqtt_enabled.assert_awaited_once_with(coordinator.data["stations"]["s"])
+    coordinator.async_local_mqtt_configuration.assert_awaited_once_with(coordinator.data["stations"]["s"])
     client.configure_local_mqtt.assert_not_awaited()
     assert entry.options == {"existing": "kept"}
+
+
+def set_ha_broker(flow, *, data):
+    flow.hass.config_entries = SimpleNamespace(async_entries=Mock(return_value=[
+        SimpleNamespace(state=ConfigEntryState.LOADED, data=data, options={}),
+    ]))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("saved_broker", [("192.168.1.30", 1883), ("192.168.1.9", 1884)])
+async def test_local_mqtt_different_saved_address_or_port_opens_broker_form(saved_broker):
+    flow, _, client, _ = make_flow(enabled=True, station_endpoint=saved_broker)
+    set_ha_broker(flow, data={"broker": "192.168.1.9", "port": 1883})
+    form = await flow.async_step_local_mqtt({"station": "s"})
+    assert form["step_id"] == "local_mqtt_broker"
+    assert _broker_form_suggestions(form) == {"host": "192.168.1.9", "port": 1883}
+    client.configure_local_mqtt.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("ha_host", "saved_broker"), [
+    ("core-mosquitto", ("192.168.1.9", 1883)),
+    ("192.168.1.9", None),
+])
+async def test_local_mqtt_enabled_with_unverifiable_endpoint_requires_confirmation(ha_host, saved_broker):
+    flow, _, client, _ = make_flow(enabled=True, station_endpoint=saved_broker)
+    set_ha_broker(flow, data={"broker": ha_host, "port": 1883})
+    response = await flow.async_step_local_mqtt({"station": "s"})
+    assert response["menu_options"] == ["local_mqtt_existing", "local_mqtt_broker"]
+    assert (await flow.async_step_local_mqtt_existing())["reason"] == "local_mqtt_existing"
+    client.configure_local_mqtt.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -214,7 +253,7 @@ async def test_local_mqtt_disconnected_does_not_read_or_write_station(monkeypatc
     monkeypatch.setattr(ha_mqtt, "is_connected", lambda _hass: False)
     result = await flow.async_step_local_mqtt({"station": "s"})
     assert result["errors"] == {"base": "local_mqtt_unavailable"}
-    coordinator.async_local_mqtt_enabled.assert_not_awaited()
+    coordinator.async_local_mqtt_configuration.assert_not_awaited()
     client.configure_local_mqtt.assert_not_awaited()
 
 
@@ -327,19 +366,24 @@ _BROKER_SETTINGS = {
 
 
 @pytest.mark.parametrize(("report", "expected"), [
-    ({"haEnable": "1", "haPassword": "must-not-escape"}, True),
-    ({"haEnable": "0"}, False),
+    ({
+        "haEnable": "1", "haIp": "192.168.1.9", "haMqttPort": "1883", "haPassword": "must-not-escape",
+    }, (True, ("192.168.1.9", 1883))),
+    ({"haEnable": "1", "haIp": "192.168.1.9", "haMqttPort": "1_883"}, (True, None)),
+    ({"haEnable": "1", "haIp": "broker.local", "haMqttPort": "1883"}, (True, None)),
+    ({"haEnable": "1", "haIp": "192.168.1.9", "haMqttPort": "65536"}, (True, None)),
+    ({"haEnable": "0"}, (False, None)),
     ({"linkStatus": "0"}, None),
     (None, None),
 ])
-async def test_local_mqtt_setup_read_returns_only_the_apk_enable_flag(report, expected):
+async def test_local_mqtt_setup_read_returns_only_the_enable_flag_and_endpoint(report, expected):
     coordinator, station = make_provisioning_coordinator()
     coordinator.xsense.get_local_mqtt_settings = AsyncMock(
         return_value={"state": {"reported": report}}
     )
     coordinator.xsense.configure_local_mqtt = AsyncMock()
 
-    assert await coordinator.async_local_mqtt_enabled(station) is expected
+    assert await coordinator.async_local_mqtt_configuration(station) == expected
     coordinator.xsense.get_local_mqtt_settings.assert_awaited_once_with(station)
     coordinator.xsense.configure_local_mqtt.assert_not_awaited()
 
