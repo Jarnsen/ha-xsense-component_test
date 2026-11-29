@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path, PurePosixPath
 from stat import S_ISDIR
 from typing import Any
@@ -11,7 +12,7 @@ from typing import Any
 import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import AbortFlow, FlowResult
 from homeassistant.exceptions import HomeAssistantError
@@ -49,6 +50,10 @@ from .python_xsense.async_xsense import is_camera_entity
 from .python_xsense.exceptions import APIFailure, AuthFailed, XSenseError
 
 _LOGGER = logging.getLogger(__name__)
+
+_MQTT_LAN_NETWORKS = tuple(
+    IPv4Network(network) for network in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+)
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
@@ -487,6 +492,58 @@ def _effective_options(entry: config_entries.ConfigEntry) -> dict[str, Any]:
     return options
 
 
+def _local_mqtt_connected(hass: HomeAssistant) -> bool:
+    from homeassistant.components import mqtt
+
+    try:
+        return mqtt.is_connected(hass)
+    except KeyError:
+        return False
+
+
+def _local_mqtt_broker_suggestions(hass: HomeAssistant) -> dict[str, str | int]:
+    """Suggest a LAN endpoint, never credentials or an internal broker address."""
+    from homeassistant.components.mqtt.const import (
+        CONF_BROKER,
+        CONF_CERTIFICATE,
+        CONF_CLIENT_CERT,
+        CONF_TRANSPORT,
+        DEFAULT_PORT,
+        TRANSPORT_TCP,
+    )
+
+    async_entries = getattr(getattr(hass, "config_entries", None), "async_entries", None)
+    if async_entries is None:
+        return {}
+    loaded = [
+        entry for entry in async_entries("mqtt")
+        if entry.state is config_entries.ConfigEntryState.LOADED
+    ]
+    if len(loaded) != 1:
+        return {}
+    entry = loaded[0]
+
+    def setting(key, default=None):
+        return entry.options.get(key, entry.data.get(key, default))
+
+    if (
+        setting(CONF_TRANSPORT, TRANSPORT_TCP) != TRANSPORT_TCP
+        or setting(CONF_CERTIFICATE)
+        or setting(CONF_CLIENT_CERT)
+    ):
+        return {}
+    host, port = setting(CONF_BROKER), setting(CONF_PORT, DEFAULT_PORT)
+    if not isinstance(host, str) or type(port) is not int or not 1 <= port <= 65535:
+        return {}
+    try:
+        address = IPv4Address(host)
+    except ValueError:
+        return {}
+    if not any(address in network for network in _MQTT_LAN_NETWORKS):
+        return {}
+    return {"host": str(address), "port": port}
+
+
 class XSenseOptionsFlow(config_entries.OptionsFlow):
     """Handle X-Sense options."""
 
@@ -497,6 +554,7 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
         self._pending_options: dict[str, Any] | None = None
         self._confirmation_old_path: str | None = None
         self._local_mqtt_selected: str | None = None
+        self._local_mqtt_station: tuple[str, str] | None = None
 
     def _current_options(self) -> dict[str, Any]:
         entries = getattr(getattr(self, "hass", None), "config_entries", None)
@@ -599,7 +657,7 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
         }
 
     async def async_step_local_mqtt(self, user_input=None):
-        """Provision native SBS50 MQTT without changing cloud transport."""
+        """Select a station and read its saved MQTT setting through X-Sense."""
         stations = self._local_mqtt_stations()
         if not stations:
             return self.async_abort(reason="no_options")
@@ -608,22 +666,33 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
             station = stations.get(user_input["station"])
             if station is None:
                 errors["station"] = "local_mqtt_failed"
+            elif not _local_mqtt_connected(self.hass):
+                errors["base"] = "local_mqtt_unavailable"
             else:
+                self._local_mqtt_station = (user_input["station"], station.sn)
+                coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
                 try:
-                    coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
-                    if coordinator is None:
-                        raise HomeAssistantError("X-Sense session is not ready")
-                    await coordinator.async_configure_local_mqtt(
-                        station, enabled=True,
-                        host=user_input["host"], port=user_input["port"],
-                        username=user_input["username"], password=user_input["password"],
+                    configuration = (
+                        await coordinator.async_local_mqtt_configuration(station)
+                        if coordinator is not None else None
                     )
                 except (XSenseError, HomeAssistantError, ValueError, OSError, aiohttp.ClientError):
-                    errors["base"] = "local_mqtt_failed"
-                else:
-                    return self.async_show_form(
-                        step_id="local_mqtt_done", data_schema=vol.Schema({})
-                    )
+                    configuration = None
+                if self._selected_local_mqtt_station() is None:
+                    return await self.async_step_local_mqtt()
+                enabled, station_endpoint = configuration or (None, None)
+                if enabled is False or user_input.get("change_broker"):
+                    return await self.async_step_local_mqtt_broker()
+                if enabled is True and station_endpoint is not None:
+                    broker = _local_mqtt_broker_suggestions(self.hass)
+                    if broker:
+                        if station_endpoint == (broker["host"], broker["port"]):
+                            return await self.async_step_local_mqtt_existing()
+                        return await self.async_step_local_mqtt_broker()
+                return self.async_show_menu(
+                    step_id="local_mqtt_path",
+                    menu_options=["local_mqtt_existing", "local_mqtt_broker"],
+                )
         return self.async_show_form(
             step_id="local_mqtt", errors=errors,
             data_schema=vol.Schema({
@@ -631,13 +700,70 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
                     key: getattr(station, "name", None) or key
                     for key, station in stations.items()
                 }),
-                vol.Required("host"): str,
-                vol.Required("port", default=1883): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
-                vol.Required("username"): str,
-                vol.Required("password"): selector.TextSelector(
-                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
-                ),
+                vol.Optional("change_broker", default=False): bool,
             }),
+        )
+
+    def _selected_local_mqtt_station(self):
+        if self._local_mqtt_station is not None:
+            key, serial = self._local_mqtt_station
+            station = self._local_mqtt_stations().get(key)
+            if station is not None and station.sn == serial:
+                return station
+        return None
+
+    async def async_step_local_mqtt_existing(self, user_input=None):
+        """Leave the station's existing MQTT configuration untouched."""
+        if self._selected_local_mqtt_station() is None:
+            return await self.async_step_local_mqtt()
+        if not _local_mqtt_connected(self.hass):
+            return self.async_abort(reason="local_mqtt_unavailable")
+        return self.async_abort(reason="local_mqtt_existing")
+
+    async def async_step_local_mqtt_broker(self, user_input=None):
+        """Collect station credentials only when provisioning is chosen."""
+        station = self._selected_local_mqtt_station()
+        if station is None:
+            return await self.async_step_local_mqtt()
+        if not _local_mqtt_connected(self.hass):
+            return self.async_abort(reason="local_mqtt_unavailable")
+        errors = {}
+        if user_input is not None:
+            try:
+                host = str(IPv4Address(user_input["host"].strip()))
+            except ValueError:
+                errors["host"] = "local_mqtt_invalid_host"
+            else:
+                try:
+                    coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
+                    if coordinator is None:
+                        raise HomeAssistantError("X-Sense session is not ready")
+                    await coordinator.async_configure_local_mqtt(
+                        station, enabled=True, host=host, port=user_input["port"],
+                        username=user_input["username"], password=user_input["password"],
+                    )
+                except (XSenseError, HomeAssistantError, ValueError, OSError, aiohttp.ClientError) as err:
+                    _LOGGER.debug("SBS50 broker provisioning did not complete: %s", type(err).__name__)
+                    errors["base"] = "local_mqtt_failed"
+                else:
+                    return self.async_show_form(
+                        step_id="local_mqtt_done", data_schema=vol.Schema({})
+                    )
+        suggestions = (
+            {key: user_input[key] for key in ("host", "port")}
+            if user_input is not None else _local_mqtt_broker_suggestions(self.hass)
+        )
+        schema = vol.Schema({
+            vol.Required("host"): str,
+            vol.Required("port", default=1883): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+            vol.Required("username"): str,
+            vol.Required("password"): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
+        })
+        return self.async_show_form(
+            step_id="local_mqtt_broker", errors=errors,
+            data_schema=self.add_suggested_values_to_schema(schema, suggestions),
         )
 
     async def async_step_local_mqtt_done(self, user_input=None):

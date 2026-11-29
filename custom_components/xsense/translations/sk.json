@@ -75,6 +75,21 @@
         "description": "Lokálne MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Základňová stanica",
+          "change_broker": "Zmeniť uložené nastavenia brokera"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Lokálne MQTT (SBS50)",
+        "description": "Ak stanica už odosiela údaje do brokera Home Assistant, ponechajte nastavenia. Meniť ich treba len v prípade potreby.",
+        "menu_options": {
+          "local_mqtt_existing": "Použiť existujúce nastavenia",
+          "local_mqtt_broker": "Zmeniť uložené nastavenia brokera"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Lokálne MQTT (SBS50)",
+        "description": "Použite adresu IPv4 a port dostupné pre SBS50 a jej účet. Pri Mosquitto použite LAN adresu hostiteľa Home Assistant a port sprístupnený v nastaveniach siete.",
+        "data": {
           "host": "IPv4 adresa brokera",
           "port": "Port brokera",
           "username": "Používateľské meno",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Najprv pripojte integráciu MQTT v Home Assistant k brokeru.",
+      "local_mqtt_invalid_host": "Zadajte adresu IPv4 brokera, nie názov hostiteľa ani URL.",
       "invalid_recording_media_path": "Použite priečinok pod /media.",
       "local_mqtt_failed": "Lokálne MQTT sa nepodarilo nastaviť."
     },
     "abort": {
+      "local_mqtt_existing": "Nastavenia stanice sa nezmenili. V nastavení pripojenia zariadenia môžete pre podporované detektory zapnúť iba lokálne MQTT.",
+      "local_mqtt_unavailable": "Najprv pripojte integráciu MQTT v Home Assistant k brokeru.",
       "no_options": "Pre tento účet X-Sense neexistujú žiadne konfigurovateľné možnosti.",
       "local_mqtt_configured": "Nastavenia odoslané; overte pripojenie v aplikácii X-Sense."
     }

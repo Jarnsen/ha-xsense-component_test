@@ -75,6 +75,21 @@
         "description": "本地MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "基站",
+          "change_broker": "更改已保存的代理设置"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "本地MQTT (SBS50)",
+        "description": "如果基站已向 Home Assistant 的代理服务器发布消息，请保留现有设置。仅在需要时更改。",
+        "menu_options": {
+          "local_mqtt_existing": "使用现有设置",
+          "local_mqtt_broker": "更改已保存的代理设置"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "本地MQTT (SBS50)",
+        "description": "请使用 SBS50 能访问的 IPv4 地址、端口和专用代理账号。使用 Mosquitto 时，填写 Home Assistant 主机的局域网地址及应用网络设置中开放的端口。",
+        "data": {
           "host": "代理服务器IPv4地址",
           "port": "代理服务器端口",
           "username": "用户名",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "请先将 Home Assistant 的 MQTT 集成连接到代理服务器。",
+      "local_mqtt_invalid_host": "请输入代理服务器的 IPv4 地址，而非主机名或 URL。",
       "invalid_recording_media_path": "请使用 /media 下的文件夹。",
       "local_mqtt_failed": "无法配置本地MQTT。"
     },
     "abort": {
+      "local_mqtt_existing": "基站设置未更改。可在设备连接选项中为受支持的探测器选择仅使用本地 MQTT。",
+      "local_mqtt_unavailable": "请先将 Home Assistant 的 MQTT 集成连接到代理服务器。",
       "no_options": "此 X-Sense 帐户没有可配置选项。",
       "local_mqtt_configured": "设置已发送；请在X-Sense应用中检查连接。"
     }

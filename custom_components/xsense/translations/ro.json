@@ -75,6 +75,21 @@
         "description": "MQTT local: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Stație de bază",
+          "change_broker": "Schimbă setările salvate ale brokerului"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "MQTT local (SBS50)",
+        "description": "Păstrați setările dacă stația publică deja către brokerul Home Assistant. Modificați-le doar dacă este necesar.",
+        "menu_options": {
+          "local_mqtt_existing": "Folosește setările existente",
+          "local_mqtt_broker": "Schimbă setările salvate ale brokerului"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "MQTT local (SBS50)",
+        "description": "Folosiți adresa IPv4 și portul accesibile stației SBS50 și contul ei. Pentru Mosquitto, utilizați adresa LAN a gazdei Home Assistant și portul expus în setările de rețea.",
+        "data": {
           "host": "Adresa IPv4 a brokerului",
           "port": "Portul brokerului",
           "username": "Nume de utilizator",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Conectați mai întâi integrarea MQTT din Home Assistant la broker.",
+      "local_mqtt_invalid_host": "Introduceți adresa IPv4 a brokerului, nu un nume de gazdă sau un URL.",
       "invalid_recording_media_path": "Utilizați un folder sub /media.",
       "local_mqtt_failed": "Nu s-a putut configura MQTT local."
     },
     "abort": {
+      "local_mqtt_existing": "Setările stației nu au fost schimbate. În conexiunea dispozitivului puteți alege doar MQTT local pentru detectoarele compatibile.",
+      "local_mqtt_unavailable": "Conectați mai întâi integrarea MQTT din Home Assistant la broker.",
       "no_options": "Nu există opțiuni configurabile pentru acest cont X-Sense.",
       "local_mqtt_configured": "Setări trimise; verificați conexiunea în aplicația X-Sense."
     }

@@ -75,6 +75,21 @@
         "description": "Yerel MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Baz istasyonu",
+          "change_broker": "Kayıtlı aracı ayarlarını değiştir"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Yerel MQTT (SBS50)",
+        "description": "İstasyon Home Assistant aracısına zaten veri gönderiyorsa ayarları koruyun. Yalnızca gerektiğinde değiştirin.",
+        "menu_options": {
+          "local_mqtt_existing": "Mevcut ayarları kullan",
+          "local_mqtt_broker": "Kayıtlı aracı ayarlarını değiştir"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Yerel MQTT (SBS50)",
+        "description": "SBS50'nin erişebildiği IPv4 adresini, bağlantı noktasını ve aracı hesabını kullanın. Mosquitto için Home Assistant sunucusunun LAN adresini ve ağ ayarlarında açılan bağlantı noktasını kullanın.",
+        "data": {
           "host": "Aracının IPv4 adresi",
           "port": "Aracı bağlantı noktası",
           "username": "Kullanıcı adı",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Önce Home Assistant MQTT entegrasyonunu aracıya bağlayın.",
+      "local_mqtt_invalid_host": "Ana makine adı veya URL değil, aracının IPv4 adresini girin.",
       "invalid_recording_media_path": "/media altında bir klasör kullanın.",
       "local_mqtt_failed": "Yerel MQTT yapılandırılamadı."
     },
     "abort": {
+      "local_mqtt_existing": "İstasyon ayarları değiştirilmedi. Desteklenen dedektörlerde yalnızca yerel MQTT kullanmak için cihaz bağlantısı ayarını seçin.",
+      "local_mqtt_unavailable": "Önce Home Assistant MQTT entegrasyonunu aracıya bağlayın.",
       "no_options": "Bu X-Sense hesabı için yapılandırılabilir seçenek yok.",
       "local_mqtt_configured": "Ayarlar gönderildi; bağlantıyı X-Sense uygulamasında kontrol edin."
     }

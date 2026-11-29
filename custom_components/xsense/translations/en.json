@@ -392,9 +392,21 @@
       },
       "local_mqtt": {
         "title": "Local MQTT (SBS50)",
-        "description": "Configure the local broker used by the SBS50 native MQTT feature. Supported Link+ Pro alarms appear under Home Assistant MQTT and may create separate devices. This setup does not switch any detector to local-only operation. Broker credentials are sent to the station through X-Sense and are not saved in this integration.",
+        "description": "Select a base station. X-Sense uses Home Assistant's existing MQTT connection for local reports.",
+        "data": {"station": "Base station", "change_broker": "Change saved broker settings"}
+      },
+      "local_mqtt_path": {
+        "title": "SBS50 MQTT setup",
+        "description": "Use the existing station settings if it already publishes to your Home Assistant broker. Configure the station only if setup is needed or its broker has changed.",
+        "menu_options": {
+          "local_mqtt_existing": "Use existing settings",
+          "local_mqtt_broker": "Configure or change station broker"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "SBS50 broker settings",
+        "description": "Use a broker address and port the SBS50 can reach. For the Mosquitto app, use the Home Assistant host's LAN IPv4 address and the MQTT port exposed in the app's Network settings. Use the account created for the SBS50. Credentials are sent to the station through X-Sense and are not saved in this integration.",
         "data": {
-          "station": "Base station",
           "host": "Broker IPv4 address",
           "port": "Broker port",
           "username": "Broker username",
@@ -416,10 +428,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Connect Home Assistant's MQTT integration to your broker first.",
+      "local_mqtt_invalid_host": "Enter the broker's IPv4 address, not a hostname or URL.",
       "invalid_recording_media_path": "Use a folder under /media.",
       "local_mqtt_failed": "Unable to configure local MQTT. Check the broker settings and base station firmware support."
     },
     "abort": {
+      "local_mqtt_existing": "Station settings were left unchanged. Use Device transport to switch supported detectors to local MQTT only.",
+      "local_mqtt_unavailable": "Connect Home Assistant's MQTT integration to your broker first.",
       "no_options": "There are no configurable options for this X-Sense account.",
       "local_mqtt_configured": "Local MQTT configuration sent."
     }

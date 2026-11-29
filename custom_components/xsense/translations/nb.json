@@ -75,6 +75,21 @@
         "description": "Lokal MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Basestasjon",
+          "change_broker": "Endre lagrede meglerinnstillinger"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Lokal MQTT (SBS50)",
+        "description": "Behold innstillingene hvis stasjonen allerede publiserer til Home Assistants megler. Endre dem bare ved behov.",
+        "menu_options": {
+          "local_mqtt_existing": "Bruk eksisterende innstillinger",
+          "local_mqtt_broker": "Endre lagrede meglerinnstillinger"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Lokal MQTT (SBS50)",
+        "description": "Bruk en IPv4-adresse og port som SBS50 kan nå, og stasjonens meglerkonto. For Mosquitto bruker du Home Assistant-vertens LAN-adresse og porten som er åpnet i nettverksinnstillingene.",
+        "data": {
           "host": "Meglerens IPv4-adresse",
           "port": "Meglerport",
           "username": "Brukernavn",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Koble først Home Assistants MQTT-integrasjon til megleren.",
+      "local_mqtt_invalid_host": "Skriv inn meglerens IPv4-adresse, ikke et vertsnavn eller en URL.",
       "invalid_recording_media_path": "Bruk en mappe under /media.",
       "local_mqtt_failed": "Kunne ikke konfigurere lokal MQTT."
     },
     "abort": {
+      "local_mqtt_existing": "Stasjonens innstillinger er uendret. Velg enhetstilkobling for å bruke bare lokal MQTT på støttede detektorer.",
+      "local_mqtt_unavailable": "Koble først Home Assistants MQTT-integrasjon til megleren.",
       "no_options": "Det er ingen konfigurerbare alternativer for denne X-Sense-kontoen.",
       "local_mqtt_configured": "Innstillinger sendt; kontroller forbindelsen i X-Sense-appen."
     }

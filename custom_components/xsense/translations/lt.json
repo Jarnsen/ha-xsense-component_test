@@ -75,6 +75,21 @@
         "description": "Vietinis MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Bazinė stotis",
+          "change_broker": "Keisti įrašytus brokerio nustatymus"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Vietinis MQTT (SBS50)",
+        "description": "Jei stotis jau siunčia duomenis į Home Assistant brokerį, palikite nustatymus. Keiskite juos tik prireikus.",
+        "menu_options": {
+          "local_mqtt_existing": "Naudoti esamus nustatymus",
+          "local_mqtt_broker": "Keisti įrašytus brokerio nustatymus"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Vietinis MQTT (SBS50)",
+        "description": "Naudokite SBS50 pasiekiamą IPv4 adresą, prievadą ir jos brokerio paskyrą. Su Mosquitto naudokite Home Assistant kompiuterio LAN adresą ir tinklo nustatymuose atvertą prievadą.",
+        "data": {
           "host": "Tarpininko IPv4 adresas",
           "port": "Tarpininko prievadas",
           "username": "Naudotojo vardas",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Pirmiausia prijunkite Home Assistant MQTT integraciją prie brokerio.",
+      "local_mqtt_invalid_host": "Įveskite brokerio IPv4 adresą, ne kompiuterio vardą ar URL.",
       "invalid_recording_media_path": "Naudokite aplanką, esantį /media.",
       "local_mqtt_failed": "Nepavyko nustatyti vietinio MQTT."
     },
     "abort": {
+      "local_mqtt_existing": "Stoties nustatymai nepakeisti. Įrenginio ryšio nustatymuose galite pasirinkti tik vietinį MQTT palaikomiems detektoriams.",
+      "local_mqtt_unavailable": "Pirmiausia prijunkite Home Assistant MQTT integraciją prie brokerio.",
       "no_options": "Nėra konfigūruojamų šios X-Sense paskyros parinkčių.",
       "local_mqtt_configured": "Nustatymai išsiųsti; patikrinkite ryšį X-Sense programėlėje."
     }

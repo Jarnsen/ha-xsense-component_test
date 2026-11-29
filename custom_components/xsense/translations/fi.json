@@ -75,6 +75,21 @@
         "description": "Paikallinen MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Tukiasema",
+          "change_broker": "Muuta tallennettuja välittäjäasetuksia"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Paikallinen MQTT (SBS50)",
+        "description": "Säilytä nykyiset asetukset, jos asema julkaisee jo Home Assistantin välittäjälle. Muuta niitä vain tarvittaessa.",
+        "menu_options": {
+          "local_mqtt_existing": "Käytä nykyisiä asetuksia",
+          "local_mqtt_broker": "Muuta tallennettuja välittäjäasetuksia"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Paikallinen MQTT (SBS50)",
+        "description": "Käytä SBS50:n tavoittamaa IPv4-osoitetta ja porttia sekä sen välittäjätiliä. Käytä Mosquittossa Home Assistant -isännän LAN-osoitetta ja verkkoasetuksissa avattua porttia.",
+        "data": {
           "host": "Välittäjän IPv4-osoite",
           "port": "Välittäjän portti",
           "username": "Käyttäjätunnus",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Yhdistä ensin Home Assistantin MQTT-integraatio välittäjään.",
+      "local_mqtt_invalid_host": "Anna välittäjän IPv4-osoite, älä isäntänimeä tai URL-osoitetta.",
       "invalid_recording_media_path": "Käytä /media-kohdassa olevaa kansiota.",
       "local_mqtt_failed": "Paikallisen MQTT:n määritys epäonnistui."
     },
     "abort": {
+      "local_mqtt_existing": "Aseman asetuksia ei muutettu. Valitse laitteen yhteysasetuksissa vain paikallinen MQTT tuetuille ilmaisimille.",
+      "local_mqtt_unavailable": "Yhdistä ensin Home Assistantin MQTT-integraatio välittäjään.",
       "no_options": "Tälle X-Sense-tilille ei ole määritettäviä vaihtoehtoja.",
       "local_mqtt_configured": "Asetukset lähetetty; tarkista yhteys X-Sense-sovelluksessa."
     }

@@ -75,6 +75,21 @@
         "description": "Lokālais MQTT: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Bāzes stacija",
+          "change_broker": "Mainīt saglabātos brokera iestatījumus"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "Lokālais MQTT (SBS50)",
+        "description": "Ja stacija jau publicē Home Assistant brokerī, saglabājiet iestatījumus. Mainiet tos tikai nepieciešamības gadījumā.",
+        "menu_options": {
+          "local_mqtt_existing": "Lietot esošos iestatījumus",
+          "local_mqtt_broker": "Mainīt saglabātos brokera iestatījumus"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "Lokālais MQTT (SBS50)",
+        "description": "Izmantojiet SBS50 pieejamu IPv4 adresi un portu, kā arī tās brokera kontu. Mosquitto gadījumā izmantojiet Home Assistant resursdatora LAN adresi un tīkla iestatījumos atvērto portu.",
+        "data": {
           "host": "Starpnieka IPv4 adrese",
           "port": "Starpnieka ports",
           "username": "Lietotājvārds",
@@ -96,10 +111,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Vispirms savienojiet Home Assistant MQTT integrāciju ar brokeri.",
+      "local_mqtt_invalid_host": "Ievadiet brokera IPv4 adresi, nevis resursdatora nosaukumu vai URL.",
       "invalid_recording_media_path": "Izmantojiet mapi sadaļā /media.",
       "local_mqtt_failed": "Neizdevās iestatīt lokālo MQTT."
     },
     "abort": {
+      "local_mqtt_existing": "Stacijas iestatījumi nav mainīti. Ierīces savienojuma iestatījumos atbalstītajiem detektoriem var izvēlēties tikai lokālo MQTT.",
+      "local_mqtt_unavailable": "Vispirms savienojiet Home Assistant MQTT integrāciju ar brokeri.",
       "no_options": "Šim X-Sense kontam nav konfigurējamu opciju.",
       "local_mqtt_configured": "Iestatījumi nosūtīti; pārbaudiet savienojumu X-Sense lietotnē."
     }

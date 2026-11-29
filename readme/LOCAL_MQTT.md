@@ -8,9 +8,17 @@ menu. This follows the X-Sense Android app's Home Assistant configuration path.
 1. Configure a reachable MQTT broker and Home Assistant's MQTT integration with
    discovery enabled. Create a dedicated broker account for the SBS50.
 2. Open the X-Sense integration options and choose **Set up SBS50 broker**.
-3. Select the base station and enter the broker's LAN IPv4 address, port,
-   username, and password, then submit.
-4. Wait for the station to confirm it saved the settings. Then check the
+3. Select the base station. The integration uses Home Assistant's existing
+   MQTT connection to receive reports and checks the station's saved MQTT
+   setting through X-Sense. The broker form is skipped only when MQTT is
+   enabled on the station and its saved address and port match Home Assistant's
+   broker. When the addresses cannot be compared, confirm whether the SBS50
+   already uses the same broker. Use **Change saved broker settings** to
+   explicitly reconfigure a station. For provisioning, an
+   identifiable LAN IPv4 address and port from Home Assistant's MQTT setup
+   are suggested when available. Confirm or enter the endpoint the SBS50
+   can reach, and supply the broker login created for the SBS50.
+4. After provisioning, wait for the station to confirm it saved the settings. Then check the
    connection status separately in the X-Sense app. Supported detectors should
    appear under Home Assistant's **MQTT** integration after the SBS50 publishes
    discovery messages. Saving the settings does not confirm that the base
@@ -22,6 +30,11 @@ The APK gates the feature at SBS50 firmware 1.7.0. The firmware implements the
 actual publishing, so availability may vary by firmware and device model.
 The APK lists SBS50-linked Link+ Pro smoke, CO, combination smoke/CO, and heat
 alarms. This is not a local transport for cameras or every X-Sense product.
+
+With the official Mosquitto app, enter the Home Assistant host's LAN IPv4
+address and the external port shown for `1883/tcp` in the app's Network
+settings (normally `1883`). Do not use the internal `core-mosquitto` hostname
+or Home Assistant's generated MQTT login. The SBS50 uses its own broker login.
 
 ## Cloud and Device Identity
 

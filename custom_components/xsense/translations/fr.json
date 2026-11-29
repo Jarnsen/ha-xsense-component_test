@@ -395,6 +395,21 @@
         "description": "MQTT local: SBS50 → Home Assistant MQTT.",
         "data": {
           "station": "Station de base",
+          "change_broker": "Modifier les réglages enregistrés du courtier"
+        }
+      },
+      "local_mqtt_path": {
+        "title": "MQTT local (SBS50)",
+        "description": "Conservez les réglages si la station publie déjà sur le courtier de Home Assistant. Modifiez-les seulement si nécessaire.",
+        "menu_options": {
+          "local_mqtt_existing": "Utiliser les réglages existants",
+          "local_mqtt_broker": "Modifier les réglages enregistrés du courtier"
+        }
+      },
+      "local_mqtt_broker": {
+        "title": "MQTT local (SBS50)",
+        "description": "Utilisez une adresse IPv4 et un port accessibles au SBS50 ainsi que son compte. Pour Mosquitto, utilisez l’adresse LAN de l’hôte Home Assistant et le port exposé dans les paramètres réseau.",
+        "data": {
           "host": "Adresse IPv4 du courtier",
           "port": "Port du courtier",
           "username": "Nom d’utilisateur",
@@ -416,10 +431,14 @@
       }
     },
     "error": {
+      "local_mqtt_unavailable": "Connectez d’abord l’intégration MQTT de Home Assistant au courtier.",
+      "local_mqtt_invalid_host": "Saisissez l’adresse IPv4 du courtier, pas un nom d’hôte ni une URL.",
       "invalid_recording_media_path": "Utilisez un dossier sous /media.",
       "local_mqtt_failed": "Impossible de configurer MQTT local."
     },
     "abort": {
+      "local_mqtt_existing": "Les réglages de la station n’ont pas été modifiés. Dans la connexion de l’appareil, choisissez MQTT local uniquement pour les détecteurs compatibles.",
+      "local_mqtt_unavailable": "Connectez d’abord l’intégration MQTT de Home Assistant au courtier.",
       "no_options": "Il n'existe aucune option configurable pour ce compte X-Sense.",
       "local_mqtt_configured": "Paramètres envoyés ; vérifiez la connexion dans l’application X-Sense."
     }
