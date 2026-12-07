@@ -111,9 +111,11 @@ async def test_reused_cloud_id_keeps_both_detectors_and_separate_registry_ids():
     validate_current_identities(coordinator)
 
 
-async def test_one_checkbox_round_trips_without_changing_sibling_or_recording_options():
+@pytest.mark.parametrize("model", ["XS0B-MR", "XC01-M", "XP0A-MR"])
+async def test_one_checkbox_round_trips_without_changing_sibling_or_recording_options(model):
     _, station = make_house()
     device = station.devices["cloud-selected"]
+    device.type = model
     key = local_device_key(device)
     entry = SimpleNamespace(entry_id="test", options={"recordings-test-option": 123})
     coordinator = SimpleNamespace(data={"stations": {"station": station}, "devices": station.devices})
@@ -136,9 +138,11 @@ async def test_one_checkbox_round_trips_without_changing_sibling_or_recording_op
     assert result["data"] == {"recordings-test-option": 123, CONF_LOCAL_MQTT_ONLY: {}}
 
 
-async def test_cloud_inventory_and_shadow_updates_exclude_only_the_selected_detector():
+@pytest.mark.parametrize("model", ["XS0B-MR", "XC01-M", "XP0A-MR"])
+async def test_cloud_inventory_and_shadow_updates_exclude_only_the_selected_detector(model):
     _, original = make_house()
     opted = original.devices["cloud-selected"]
+    opted.type = model
     saved = {CONF_LOCAL_MQTT_ONLY: {local_device_key(opted): local_device_record(opted)}}
     restored = restore_local_devices(saved)
     _, station = make_house(local_only=True)
@@ -199,29 +203,37 @@ async def test_cloud_inventory_and_shadow_updates_exclude_only_the_selected_dete
 
 
 @pytest.mark.asyncio
-async def test_local_platforms_load_before_first_cloud_refresh(monkeypatch):
+@pytest.mark.parametrize(("model", "keys"), [
+    ("XS0B-MR", {"alarm_status", "is_life_end"}),
+    ("XC01-M", {"alarm_status"}),
+    ("XP0A-MR", {"alarm_status", "smoke_alarm_status", "co_alarm_status"}),
+])
+async def test_local_platforms_load_before_first_cloud_refresh(monkeypatch, model, keys):
     import custom_components.xsense as integration
 
     _, original = make_house()
     device = original.devices["cloud-selected"]
+    device.type = model
     restored = restore_local_devices({
         CONF_LOCAL_MQTT_ONLY: {local_device_key(device): local_device_record(device)},
     })
     coordinator = SimpleNamespace(
         _local_only_devices=restored, async_config_entry_first_refresh=AsyncMock(),
-        async_refresh=AsyncMock(), async_start_camera_ai_history_polling=Mock(),
+        async_refresh=AsyncMock(side_effect=OSError("cloud unreachable")),
+        async_start_camera_ai_history_polling=Mock(),
         async_schedule_deferred_refresh=Mock(),
     )
     entry = SimpleNamespace(entry_id="local-entry", async_on_unload=Mock(), add_update_listener=Mock())
     hass = SimpleNamespace(data={}, config_entries=SimpleNamespace())
     calls = []
+    cloud_tasks = []
     async def setup_platforms(*_args):
         assert coordinator.data == {"stations": {}, "devices": restored}
         assert coordinator.last_update_success is False
         calls.append("local platforms")
     def start_cloud(_hass, coroutine, _name):
         calls.append("background cloud")
-        coroutine.close()
+        cloud_tasks.append(coroutine)
     hass.config_entries.async_forward_entry_setups = setup_platforms
     monkeypatch.setattr(integration, "async_load_identity_store", AsyncMock())
     monkeypatch.setattr(integration, "_cleanup_recordings_runtime", Mock())
@@ -231,7 +243,9 @@ async def test_local_platforms_load_before_first_cloud_refresh(monkeypatch):
     assert await _async_setup_entry_runtime(hass, entry, coordinator)
     assert calls == ["local platforms", "background cloud"]
     coordinator.async_config_entry_first_refresh.assert_not_called()
+    with pytest.raises(OSError, match="cloud unreachable"):
+        await cloud_tasks[0]
     entities = []
     await setup_binary_sensors(hass, entry, entities.extend)
-    assert {entity.entity_description.key for entity in entities} == {"alarm_status", "is_life_end"}
+    assert {entity.entity_description.key for entity in entities} == keys
     assert all(not entity.available and entity.is_on is None for entity in entities)

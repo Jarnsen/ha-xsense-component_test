@@ -69,6 +69,23 @@ serials. The packet formats are documented in the
 and the [XS01-M broker report](https://github.com/cschnidr/openhab-xsense-mqtt).
 The existing XH02-M heat alarm entity also accepts live reports on the
 [documented heat alarm topic](https://github.com/arteck/ioBroker.xsense/blob/b65e18dc830f3a4a5d461d5a9c7aaa6c31b1a224/test/haTopics.test.js).
+
+For XC01-M and XP0A-MR, the integration reads the alarm topics and on/off
+payloads from the SBS50's MQTT discovery messages. It checks the exact station
+and detector identifier, model, and alarm class. XC01-M uses its existing CO
+entity. XP0A-MR keeps its existing combined cloud alarm and adds separate
+smoke and CO entities that are unavailable until a live local state is received.
+In **Use Local MQTT only** mode, XC01-M and XP0A-MR require a matching,
+discovered connectivity binary sensor and a live online report. A broker
+connection or retained online report does not make them available. Once
+online, a retained active alarm can be displayed, but a retained clear cannot
+turn an alarm off. XP0A-MR's combined alarm is on if either channel is on and
+off only after both channels report a live clear while online. Otherwise it
+is unavailable.
+The discovery support has been tested through Mosquitto with synthetic
+messages. Confirm your station exposes these channels in native MQTT before
+switching; these models' physical MQTT publishing has not been verified.
+
 For detectors not set to local-only, an active cloud indication takes
 precedence over a local clear, and a broker disconnect drops the local
 reading. Cloud-backed entities still ignore retained local state.
