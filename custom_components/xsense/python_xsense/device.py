@@ -1,7 +1,7 @@
 from .entity import Entity, _parse_xsense_time
 from .mapping import bool_state
 
-LOCAL_MQTT_ALARM_MODELS = frozenset({"XS0B-MR", "XS01-M", "XH02-M"})
+LOCAL_MQTT_ALARM_MODELS = frozenset({"XS0B-MR", "XS01-M", "XH02-M", "XC01-M"})
 
 
 class Device(Entity):

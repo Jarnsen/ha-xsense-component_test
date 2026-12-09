@@ -938,6 +938,7 @@ class XSenseBinarySensorEntity(XSenseEntity, BinarySensorEntity):
             and self._local_state is not None
         ):
             self._local_state = None
+            self._local_alarm_at = None
             self.async_write_ha_state()
 
     @callback
@@ -946,7 +947,11 @@ class XSenseBinarySensorEntity(XSenseEntity, BinarySensorEntity):
         if discovery is None or message.retain or not discovery.matches(self._current_entity()):
             return
         state = discovery.state(message.topic, message.payload)
-        if state is None or state is self._local_state:
+        if state is None:
+            return
+        if self.entity_description.key == "alarm_status":
+            self._local_alarm_at = datetime.now(UTC) if state else None
+        if state is self._local_state:
             return
         previous, was_available = self.is_on, self.available
         self._local_state = state
@@ -979,18 +984,24 @@ class XSenseBinarySensorEntity(XSenseEntity, BinarySensorEntity):
             if not self._local_discovery.matches(self._current_entity()):
                 self._local_discovery.reset()
                 self._local_state = None
+                self._local_alarm_at = None
         elif self._local_only and self._local_topic is not None:
             device = self._current_entity()
             if self._local_topic != _local_xs0b_topic(device, self.entity_description.key):
                 self._local_state = None
                 self._local_online = None
                 self._local_alarm_at = None
-        elif self._local_alarm_at is not None:
+        if self._local_alarm_at is not None:
             device = self._current_entity()
+            discovery = self._local_discovery
             if (
                 isinstance(device, Device)
                 and not getattr(device, "local_mqtt_only", False)
-                and self._local_topic == _local_xs0b_topic(device, self.entity_description.key)
+                and (
+                    discovery.matches(device) and discovery.route is not None
+                    if discovery is not None
+                    else self._local_topic == _local_xs0b_topic(device, self.entity_description.key)
+                )
                 and (clear := device.cloud_alarm_clear_time) is not None
                 and self._local_alarm_at < clear <= datetime.now(UTC)
                 and self.entity_description.value_fn(device) is False

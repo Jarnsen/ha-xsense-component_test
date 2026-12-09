@@ -153,7 +153,7 @@ class SBS50LocalOnlyAlarm:
         keys = _DISCOVERY_ONLY_CHANNELS[device.type] if key == "alarm_status" else (key,)
         self.channels = [SBS50AlarmDiscovery(node, device.type, _DISCOVERY_CLASSES[device.type, key]) for key in keys]
         self._states: dict[SBS50AlarmDiscovery, bool] = {}
-        self._early_state: dict[str, str | None] = {}
+        self._early_state: dict[str, tuple[str | None, bool]] = {}
         self._online = False
 
     def matches(self, device: Any) -> bool:
@@ -168,25 +168,32 @@ class SBS50LocalOnlyAlarm:
         return False if len(self._states) == len(self.channels) else None
 
     def reset(self) -> None:
-        self._online = False
-        self._states.clear()
-        self._early_state.clear()
+        self._set_online(False)
         self.connectivity.reset()
         for channel in self.channels:
             channel.reset()
+
+    def _set_online(self, online: bool) -> None:
+        self._online = online
+        if not online:
+            self._states.clear()
+            self._early_state.clear()
 
     def update(self, topic: str, payload: str, *, retain: bool) -> None:
         if not topic.startswith(self.prefix):
             return
         if topic.endswith("/config"):
             state_topic = f"{topic.removesuffix('/config')}/state"
-            early = self._early_state.pop(state_topic, None)
+            early, early_retained = self._early_state.pop(state_topic, (None, True))
             previous = self.connectivity.route
-            if self.connectivity.update(topic, payload) and previous is not None:
-                self._online = False
-                self._states.clear()
-                self._early_state.clear()
-                early = None
+            if self.connectivity.update(topic, payload):
+                if previous is not None:
+                    self._set_online(False)
+                    early = None
+                elif early is not None and not early_retained:
+                    online = self.connectivity.state(state_topic, early)
+                    if online is not None:
+                        self._set_online(online)
             for channel in self.channels:
                 if channel.update(topic, payload):
                     self._states.pop(channel, None)
@@ -197,10 +204,7 @@ class SBS50LocalOnlyAlarm:
             return
         if (online := self.connectivity.state(topic, payload)) is not None:
             if not retain:
-                self._online = online
-                if not online:
-                    self._states.clear()
-                    self._early_state.clear()
+                self._set_online(online)
             return
         for channel in self.channels:
             route = channel.route
@@ -215,15 +219,18 @@ class SBS50LocalOnlyAlarm:
                 # online report, but retained state may never clear an alarm.
                 self._states.setdefault(channel, True)
             return
-        if all(channel.route is not None for channel in self.channels):
+        if self.connectivity.route is not None and all(channel.route is not None for channel in self.channels):
             return
         if retain and (topic in self._early_state or len(payload) > _MAX_EARLY_STATE_PAYLOAD):
             return
-        # Wildcard subscriptions may receive retained state before discovery.
-        # A live packet makes earlier retained state for this topic obsolete.
+        # Keep the latest live packet ahead of discovery; it can replace a
+        # retained packet, but a later retained replay cannot replace it.
         if topic not in self._early_state and len(self._early_state) >= _MAX_EARLY_STATE_TOPICS:
             del self._early_state[next(iter(self._early_state))]
-        self._early_state[topic] = payload if retain else None
+        self._early_state[topic] = (
+            payload if len(payload) <= _MAX_EARLY_STATE_PAYLOAD else None,
+            retain,
+        )
 
 
 def local_state_mapping(model: str, key: str) -> tuple[str, str, str] | None:
