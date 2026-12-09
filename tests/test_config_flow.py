@@ -517,6 +517,33 @@ def options_manager():
     return SimpleNamespace(entry=entry, manager=Manager(hass), hass=hass)
 
 
+def test_recordings_options_from_shared_mqtt_menu_preserve_transport(options_manager):
+    state = options_manager
+    state.hass.data["xsense"]["audit"].data["stations"]["sbs"] = SimpleNamespace(type="SBS50")
+    transport = {"station:child": {"model": "XC01-M"}}
+    state.entry.options = {"local_mqtt_only": transport}
+
+    async def run():
+        menu = await state.manager.async_init("audit", context={"source": "init"})
+        assert menu["menu_options"] == ["recordings", "local_mqtt"]
+        flow_id = menu["flow_id"]
+        form = await state.manager.async_configure(flow_id, {"next_step_id": "recordings"})
+        assert form["type"] == "form"
+        invalid = await state.manager.async_configure(flow_id, {
+            CONF_RECORDING_MEDIA_STORAGE_PATH: "/media/../config",
+        })
+        assert list(invalid["errors"].values()) == ["invalid_recording_media_path"]
+        warning = await state.manager.async_configure(flow_id, {
+            CONF_RECORDING_MEDIA_STORAGE_PATH: "/media/review",
+        })
+        assert warning["step_id"] == "confirm_recording_media_storage_path"
+        assert (await state.manager.async_configure(flow_id, {}))["type"] == "create_entry"
+        assert state.entry.options[CONF_RECORDING_MEDIA_STORAGE_PATH] == "/media/review"
+        assert state.entry.options["local_mqtt_only"] == transport
+
+    asyncio.run(run())
+
+
 def test_stale_options_form_confirms_against_current_persisted_path(options_manager):
     state = options_manager
 

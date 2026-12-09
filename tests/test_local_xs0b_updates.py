@@ -143,7 +143,8 @@ def test_discovery_rejects_foreign_or_unsupported_alarm_configs(bad_field):
 
 
 @pytest.mark.parametrize("interruption", ["none", "newer_live_packet", "disconnect", "offline"])
-def test_early_retained_alarm_never_overrides_newer_live_state(interruption):
+@pytest.mark.parametrize("first_retained", [True, False])
+def test_early_alarm_never_overrides_newer_live_state(interruption, first_retained):
     alarm = SBS50LocalOnlyAlarm(detector(model="XC01-M"), "alarm_status")
     node = alarm.connectivity.node
     alarm_topic, alarm_config = _discovery_packet(node, "XC01-M", "carbon_monoxide", "alarm", "On", "Off")
@@ -154,7 +155,7 @@ def test_early_retained_alarm_never_overrides_newer_live_state(interruption):
     connection_state = connection_config["state_topic"]
     alarm.update(connection_topic, json.dumps(connection_config), retain=True)
     alarm.update(connection_state, '{"status":"Online"}', retain=False)
-    alarm.update(state_topic, '{"status":"On"}', retain=True)
+    alarm.update(state_topic, '{"status":"On"}', retain=first_retained)
     assert alarm.value is None
     if interruption == "newer_live_packet":
         alarm.update(state_topic, '{"status":"Off"}', retain=False)
@@ -176,6 +177,23 @@ def test_early_retained_alarm_never_overrides_newer_live_state(interruption):
     assert alarm.value is False
     alarm.update(state_topic, '{"status":"On"}', retain=True)
     assert alarm.value is False
+
+
+@pytest.mark.parametrize("live_status", [None, "Online", "Offline"])
+def test_early_connectivity_requires_live_evidence(live_status):
+    alarm = SBS50LocalOnlyAlarm(detector(model="XC01-M"), "alarm_status")
+    node = alarm.connectivity.node
+    alarm_topic, alarm_config = _discovery_packet(node, "XC01-M", "carbon_monoxide", "alarm", "On", "Off")
+    link_topic, link_config = _discovery_packet(node, "XC01-M", "connectivity", "link", "Online", "Offline")
+    alarm.update(alarm_topic, json.dumps(alarm_config), retain=True)
+    alarm.update(alarm_config["state_topic"], '{"status":"On"}', retain=False)
+    if live_status is not None:
+        alarm.update(link_config["state_topic"], json.dumps({"status": live_status}), retain=False)
+    alarm.update(link_config["state_topic"], '{"status":"Online"}', retain=True)
+    alarm.update(link_topic, json.dumps(link_config), retain=True)
+    assert alarm.value is (True if live_status == "Online" else None)
+    alarm.update(link_config["state_topic"], '{"status":"Online"}', retain=False)
+    assert alarm.value is (None if live_status == "Offline" else True)
 
 
 async def _exercise_discovered_alarms(hass, entry, port, publisher, remove, monkeypatch, restart_broker):
@@ -334,8 +352,9 @@ async def _exercise_local_only_discovered_alarms(hass, entry, port, publisher, r
     configs = {}
     sensors = {}
     updates = []
-    deferred_configs = {"xc_co", "xp_co"}
+    deferred_configs = {"xc_co", "xc_connection", "xp_co"}
     seen_before_config = set()
+    live_before_config = set()
 
     def observe_replay(sensor, label, topic):
         handle = sensor._local_discovered_message
@@ -343,8 +362,11 @@ async def _exercise_local_only_discovered_alarms(hass, entry, port, publisher, r
         @callback
         def receive(message):
             handle(message)
-            if message.topic == topic and message.retain:
-                seen_before_config.add(label)
+            if message.topic == topic:
+                if message.retain:
+                    seen_before_config.add(label)
+                else:
+                    live_before_config.add(label)
 
         sensor._local_discovered_message = receive
 
@@ -379,7 +401,7 @@ async def _exercise_local_only_discovered_alarms(hass, entry, port, publisher, r
         ("xc_co", 0, "carbon_monoxide", "Raised", "Cleared", "Cleared"),
         ("xp_connection", 1, "connectivity", "Reachable", "Lost", "Reachable"),
         ("xp_smoke", 1, "smoke", "Raised", "Cleared", "Cleared"),
-        ("xp_co", 1, "carbon_monoxide", "Raised", "Cleared", "Raised"),
+        ("xp_co", 1, "carbon_monoxide", "Raised", "Cleared", "Cleared"),
     ):
         device = devices[f"device-{index}"]
         node = f"SBS50{device.station.sn}_{device.sn}"
@@ -408,11 +430,20 @@ async def _exercise_local_only_discovered_alarms(hass, entry, port, publisher, r
         sensor.async_write_ha_state = lambda name=label, item=sensor: updates.append((name, item.is_on))
         if label in {"xp_combined", "xp_co", "xc_co"}:
             observe_replay(sensor, label, routes["xp_co" if label == "xp_combined" else label])
+        if label == "xc_co":
+            observe_replay(sensor, "xc_connection", routes["xc_connection"])
         sensors[label] = sensor
         await sensor.async_added_to_hass()
 
     async with asyncio.timeout(6):
-        while seen_before_config != {"xp_combined", "xp_co", "xc_co"}:
+        while seen_before_config != {"xp_combined", "xp_co", "xc_co", "xc_connection"}:
+            await asyncio.sleep(0.01)
+    # The station can publish an alarm while HA is already subscribed but
+    # before rediscovery supplies this channel's exact state topic.
+    await publish(routes["xp_co"], {"status": "Raised"}, retain=True)
+    await publish(routes["xc_connection"], {"status": "Reachable"})
+    async with asyncio.timeout(6):
+        while live_before_config != {"xp_combined", "xp_co", "xc_connection"}:
             await asyncio.sleep(0.01)
     for label in deferred_configs:
         topic, config = configs[label]
@@ -433,10 +464,7 @@ async def _exercise_local_only_discovered_alarms(hass, entry, port, publisher, r
 
     # Live detector connectivity permits retained evidence of alarm, not clear.
     await report("xp_connection", "Reachable", {"xp_combined": True, "xp_co": True, "xp_smoke": None})
-    await publish(routes["xc_connection"], {"status": "Reachable"})
-    async with asyncio.timeout(5):
-        while not sensors["xc_co"]._local_only_discovery._online:
-            await asyncio.sleep(0.01)
+    assert sensors["xc_co"]._local_only_discovery._online
     assert sensors["xc_co"].is_on is None
     assert not sensors["xc_co"].available
     await report("xc_co", "Raised", {"xc_co": True})
@@ -518,13 +546,21 @@ def test_local_only_does_not_publish_cached_state_after_route_changes(monkeypatc
     assert not entity.available
 
 
-@pytest.mark.parametrize("model", ["XS0B-MR", "XS01-M", "XH02-M"])
+@pytest.mark.parametrize("model", ["XS0B-MR", "XS01-M", "XH02-M", "XC01-M"])
 def test_only_newer_explicit_cloud_clear_recovers_missed_local_clear(monkeypatch, caplog, model):
     device = detector(model=model)
     entity = object.__new__(XSenseBinarySensorEntity)
+    entity.coordinator = SimpleNamespace(last_update_success=True)
     entity.entity_description = next(sensor for sensor in SENSORS if sensor.key == "alarm_status")
     entity._current_entity = Mock(return_value=device)
     entity._local_topic = _local_xs0b_topic(device, "alarm_status")
+    if model == "XC01-M":
+        discovery = SBS50AlarmDiscovery.for_entity(device, "alarm_status")
+        topic, config = _discovery_packet(
+            discovery.node, model, "carbon_monoxide", "co", "Detected", "Cleared"
+        )
+        discovery.update(topic, json.dumps(config))
+        entity._local_discovery = discovery
     entity._local_state = None
     entity._local_alarm_at = None
     entity.async_write_ha_state = Mock()
@@ -536,9 +572,14 @@ def test_only_newer_explicit_cloud_clear_recovers_missed_local_clear(monkeypatch
         entity._handle_coordinator_update()
 
     def detect():
-        entity._local_message(SimpleNamespace(
-            topic=entity._local_topic, retain=False, payload='{"status":"Detected"}',
-        ))
+        message = SimpleNamespace(
+            topic=config["state_topic"] if model == "XC01-M" else entity._local_topic,
+            retain=False, payload='{"status":"Detected"}',
+        )
+        if model == "XC01-M":
+            entity._local_discovered_state(message)
+        else:
+            entity._local_message(message)
 
     now = datetime.now(UTC).replace(microsecond=0)
     fresh = (now - timedelta(seconds=5)).strftime("%Y%m%d%H%M%S")
@@ -555,6 +596,8 @@ def test_only_newer_explicit_cloud_clear_recovers_missed_local_clear(monkeypatch
     report({"status": {"alarmStatus": "0", "time": fresh}})
     assert entity.is_on is False
     assert entity._local_alarm_at is None
+    detect()
+    entity._local_alarm_at = now - timedelta(seconds=10)
     detect()
     report({"status": {"alarmStatus": "0", "time": fresh}})
     assert entity.is_on is True

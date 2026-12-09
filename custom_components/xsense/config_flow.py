@@ -670,6 +670,8 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
                 errors["base"] = "local_mqtt_unavailable"
             else:
                 self._local_mqtt_station = (user_input["station"], station.sn)
+                if user_input.get("change_broker"):
+                    return await self.async_step_local_mqtt_broker()
                 coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
                 try:
                     configuration = (
@@ -681,7 +683,7 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
                 if self._selected_local_mqtt_station() is None:
                     return await self.async_step_local_mqtt()
                 enabled, station_endpoint = configuration or (None, None)
-                if enabled is False or user_input.get("change_broker"):
+                if enabled is False:
                     return await self.async_step_local_mqtt_broker()
                 if enabled is True and station_endpoint is not None:
                     broker = _local_mqtt_broker_suggestions(self.hass)
@@ -689,10 +691,7 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
                         if station_endpoint == (broker["host"], broker["port"]):
                             return await self.async_step_local_mqtt_existing()
                         return await self.async_step_local_mqtt_broker()
-                return self.async_show_menu(
-                    step_id="local_mqtt_path",
-                    menu_options=["local_mqtt_existing", "local_mqtt_broker"],
-                )
+                return await self.async_step_local_mqtt_path()
         return self.async_show_form(
             step_id="local_mqtt", errors=errors,
             data_schema=vol.Schema({
@@ -711,6 +710,17 @@ class XSenseOptionsFlow(config_entries.OptionsFlow):
             if station is not None and station.sn == serial:
                 return station
         return None
+
+    async def async_step_local_mqtt_path(self, user_input=None):
+        """Ask before reusing a broker whose endpoint cannot be verified."""
+        if self._selected_local_mqtt_station() is None:
+            return await self.async_step_local_mqtt()
+        if not _local_mqtt_connected(self.hass):
+            return self.async_abort(reason="local_mqtt_unavailable")
+        return self.async_show_menu(
+            step_id="local_mqtt_path",
+            menu_options=["local_mqtt_existing", "local_mqtt_broker"],
+        )
 
     async def async_step_local_mqtt_existing(self, user_input=None):
         """Leave the station's existing MQTT configuration untouched."""
