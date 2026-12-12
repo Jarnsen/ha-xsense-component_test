@@ -27,11 +27,12 @@
 
 ## Continued Development
 
-Development and maintenance of this integration continue at **[Wheemer/ha-xsense](https://github.com/Wheemer/ha-xsense)**.
-
-Please use that repository for current releases, documentation, and new issue reports. Existing discussions and reports remain available here.
-
-Already using this integration? See the **[update guide](https://github.com/Wheemer/ha-xsense/blob/main/UPDATING.md)** before switching repositories so you can preserve your existing configuration and entities.
+> [!IMPORTANT]
+> Development and maintenance of this integration continue at **[Wheemer/ha-xsense](https://github.com/Wheemer/ha-xsense)**.
+>
+> Please use that repository for current releases, documentation, and new issue reports. Existing discussions and reports remain available here.
+>
+> Already using this integration? See the **[update guide](https://github.com/Wheemer/ha-xsense/blob/main/UPDATING.md)** before switching repositories so you can preserve your existing configuration and entities.
 
 ## Overview (English) / Überblick (Deutsch)
 
