@@ -1238,5 +1238,5 @@
       "description": "Nastavit zapnutí skupiny světel. Jako cíl vyberte vypínač osvětlení SBS50."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Záloha","description":"Před odstraněním původní integrace vytvořte zálohu. Poté nainstalujte Wheemer/ha-xsense a zálohu importujte. [Záloha]({migration_url})"}}
 }

@@ -1254,6 +1254,10 @@ def test_unload_cancels_pending_recording_cache_tasks(monkeypatch):
 
 
 def test_integration_setup_registers_lifetime_recording_assets(monkeypatch):
+    from custom_components.xsense import migration_http
+    async def register(hass):
+        return None
+    monkeypatch.setattr(migration_http, "async_register_migration", register)
     calls = []
 
     async def async_register_recordings_static_paths(hass):

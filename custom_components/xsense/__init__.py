@@ -892,6 +892,9 @@ def _schedule_startup_maintenance(
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up integration-wide X-Sense resources."""
+    from .migration_http import async_register_migration
+
+    await async_register_migration(hass)
     await async_register_recordings_static_paths(hass)
     await async_register_recordings_http_views(hass)
     return True

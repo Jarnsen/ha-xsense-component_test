@@ -1238,5 +1238,5 @@
       "description": "Włącz lub wyłącz grupę oświetlenia. Jako cel wybierz przełącznik zasilania oświetlenia SBS50."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Kopia zapasowa","description":"Przed usunięciem starej integracji utwórz kopię zapasową. Następnie zainstaluj Wheemer/ha-xsense i zaimportuj kopię. [Kopia zapasowa]({migration_url})"}}
 }

@@ -1238,5 +1238,5 @@
       "description": "Indstil lysgruppens strømtilstand. Vælg SBS50-lysets strømkontakt som mål."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Sikkerhedskopi","description":"Lav en sikkerhedskopi, før den gamle integration fjernes. Installér derefter Wheemer/ha-xsense, og importér kopien. [Sikkerhedskopi]({migration_url})"}}
 }

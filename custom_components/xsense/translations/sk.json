@@ -1238,5 +1238,5 @@
       "description": "Zapnite alebo vypnite skupinu osvetlenia. Ako cieľ vyberte vypínač napájania osvetlenia SBS50."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Záloha","description":"Pred odstránením pôvodnej integrácie vytvorte zálohu. Potom nainštalujte Wheemer/ha-xsense a zálohu importujte. [Záloha]({migration_url})"}}
 }

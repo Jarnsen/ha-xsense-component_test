@@ -1238,5 +1238,5 @@
       "description": "设置灯光组电源状态。目标应为 SBS50 灯光电源开关。"
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: 备份","description":"移除旧集成之前请先创建备份，然后安装 Wheemer/ha-xsense 并导入备份。 [备份]({migration_url})"}}
 }

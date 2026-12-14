@@ -1238,5 +1238,5 @@
       "description": "Aseta valoryhmän virtatila. Valitse kohteeksi SBS50:n valaistuksen virtakytkin."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Varmuuskopio","description":"Luo varmuuskopio ennen vanhan integraation poistamista. Asenna sitten Wheemer/ha-xsense ja tuo varmuuskopio. [Varmuuskopio]({migration_url})"}}
 }

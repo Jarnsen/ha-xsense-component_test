@@ -1238,5 +1238,5 @@
       "description": "Schakel een lichtgroep in of uit. Selecteer de lichtschakelaar van de SBS50 als doel."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Reservekopie","description":"Maak een reservekopie voordat je de oude integratie verwijdert. Installeer daarna Wheemer/ha-xsense en importeer de kopie. [Reservekopie]({migration_url})"}}
 }

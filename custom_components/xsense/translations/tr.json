@@ -1238,5 +1238,5 @@
       "description": "Işık grubu gücünü ayarlayın. Hedef olarak SBS50 ışık güç anahtarını seçin."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Yedekleme","description":"Eski entegrasyonu kaldırmadan önce yedek alın. Ardından Wheemer/ha-xsense kurun ve yedeği içe aktarın. [Yedekleme]({migration_url})"}}
 }

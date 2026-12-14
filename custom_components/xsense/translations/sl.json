@@ -1238,5 +1238,5 @@
       "description": "Nastavite napajanje skupine luči. Za cilj izberite stikalo za napajanje luči SBS50."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Varnostna kopija","description":"Pred odstranitvijo stare integracije ustvarite varnostno kopijo. Nato namestite Wheemer/ha-xsense in uvozite kopijo. [Varnostna kopija]({migration_url})"}}
 }

@@ -440,6 +440,7 @@
       "local_mqtt_configured": "Einstellungen gesendet; Verbindung in der X-Sense-App prüfen."
     }
   },
+  "issues": {"repository_migration": {"title":"X-Sense: Sicherung","description":"Vor dem Entfernen der alten Integration eine Sicherung erstellen. Danach Wheemer/ha-xsense installieren und die Sicherung importieren. [Sicherung]({migration_url})"}},
   "entity": {
     "binary_sensor": {
       "connected": {
