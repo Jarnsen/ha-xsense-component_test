@@ -1238,5 +1238,5 @@
       "description": "Määra valgustite rühma toiteolek. Vali sihtmärgiks SBS50 valgustuse toitelüliti."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Varukoopia","description":"Enne vana integratsiooni eemaldamist loo varukoopia. Seejärel paigalda Wheemer/ha-xsense ja impordi koopia. [Varukoopia]({migration_url})"}}
 }

@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Biztonsági mentés","description":"A régi integráció eltávolítása előtt készítsen biztonsági mentést. Ezután telepítse a Wheemer/ha-xsense integrációt, és importálja a mentést. [Biztonsági mentés]({migration_url})"}}
 }

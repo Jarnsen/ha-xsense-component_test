@@ -1238,5 +1238,5 @@
       "description": "הגדרת מצב הפעלה של קבוצת תאורה. יש לבחור במתג החשמל של תאורת SBS50 כיעד."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: גיבוי","description":"יש ליצור גיבוי לפני הסרת האינטגרציה הישנה. לאחר מכן להתקין את Wheemer/ha-xsense ולייבא את הגיבוי. [גיבוי]({migration_url})"}}
 }

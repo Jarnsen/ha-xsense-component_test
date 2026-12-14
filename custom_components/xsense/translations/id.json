@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Cadangan","description":"Buat cadangan sebelum menghapus integrasi lama. Lalu pasang Wheemer/ha-xsense dan impor cadangan. [Cadangan]({migration_url})"}}
 }

@@ -1238,5 +1238,5 @@
       "description": "ضبط تشغيل مجموعة إضاءة. استهدف مفتاح تشغيل الإضاءة في SBS50."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: نسخة احتياطية","description":"أنشئ النسخة الاحتياطية قبل إزالة التكامل القديم. ثم ثبّت Wheemer/ha-xsense واستوردها. [نسخة احتياطية]({migration_url})"}}
 }

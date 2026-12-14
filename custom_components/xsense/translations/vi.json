@@ -1238,5 +1238,5 @@
       "description": "Đặt trạng thái nguồn nhóm đèn. Chọn công tắc nguồn đèn SBS50 làm đối tượng."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Bản sao lưu","description":"Tạo bản sao lưu trước khi gỡ tích hợp cũ. Sau đó cài đặt Wheemer/ha-xsense và nhập bản sao lưu. [Bản sao lưu]({migration_url})"}}
 }

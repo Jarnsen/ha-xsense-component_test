@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: बैकअप","description":"पुराना एकीकरण हटाने से पहले बैकअप बनाएँ। फिर Wheemer/ha-xsense स्थापित करके बैकअप आयात करें। [बैकअप]({migration_url})"}}
 }

@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: バックアップ","description":"古い統合を削除する前にバックアップを作成してください。その後 Wheemer/ha-xsense をインストールし、バックアップをインポートしてください。 [バックアップ]({migration_url})"}}
 }

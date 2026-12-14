@@ -1238,5 +1238,5 @@
       "description": "Ställ in strömläge för belysningsgruppen. Välj SBS50:s strömbrytare för belysning som mål."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Säkerhetskopia","description":"Skapa en säkerhetskopia innan den gamla integrationen tas bort. Installera sedan Wheemer/ha-xsense och importera kopian. [Säkerhetskopia]({migration_url})"}}
 }

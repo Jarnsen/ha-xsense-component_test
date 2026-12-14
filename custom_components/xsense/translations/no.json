@@ -1238,5 +1238,5 @@
       "description": "Slå en lysgruppe på eller av. Velg lysbryteren på SBS50 som mål."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Sikkerhetskopi","description":"Lag en sikkerhetskopi før den gamle integrasjonen fjernes. Installer deretter Wheemer/ha-xsense og importer kopien. [Sikkerhetskopi]({migration_url})"}}
 }

@@ -443,6 +443,7 @@
       "local_mqtt_configured": "Paramètres envoyés ; vérifiez la connexion dans l’application X-Sense."
     }
   },
+  "issues": {"repository_migration": {"title":"X-Sense: Sauvegarde","description":"Créez une sauvegarde avant de supprimer l'ancienne intégration. Installez ensuite Wheemer/ha-xsense et importez la sauvegarde. [Sauvegarde]({migration_url})"}},
   "entity": {
     "binary_sensor": {
       "connected": {

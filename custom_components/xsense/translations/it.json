@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Copia di sicurezza","description":"Crea una copia prima di rimuovere la vecchia integrazione. Poi installa Wheemer/ha-xsense e importa la copia. [Copia di sicurezza]({migration_url})"}}
 }

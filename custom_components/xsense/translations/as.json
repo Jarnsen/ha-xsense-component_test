@@ -1238,5 +1238,5 @@
       "description": "লাইটৰ গোট অন বা অফ কৰক। SBS50-ৰ লাইটৰ পাৱাৰ চুইচটো লক্ষ্য হিচাপে বাছক।"
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: বেকআপ","description":"পুৰণি সংহতি আঁতৰোৱাৰ আগতে বেকআপ লওক। তাৰ পিছত Wheemer/ha-xsense ইনষ্টল কৰি আমদানি কৰক। [বেকআপ]({migration_url})"}}
 }

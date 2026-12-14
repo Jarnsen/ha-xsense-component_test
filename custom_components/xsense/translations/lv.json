@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Rezerves kopija","description":"Pirms vecās integrācijas noņemšanas izveidojiet rezerves kopiju. Pēc tam instalējiet Wheemer/ha-xsense un importējiet kopiju. [Rezerves kopija]({migration_url})"}}
 }

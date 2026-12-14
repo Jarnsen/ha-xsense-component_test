@@ -1238,5 +1238,5 @@
       "description": "تنظیم وضعیت روشن و خاموش گروه چراغ. کلید برق روشنایی SBS50 را به‌عنوان هدف انتخاب کنید."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: پشتیبان","description":"پیش از حذف یکپارچه‌سازی قدیمی، پشتیبان بگیرید. سپس Wheemer/ha-xsense را نصب و پشتیبان را وارد کنید. [پشتیبان]({migration_url})"}}
 }

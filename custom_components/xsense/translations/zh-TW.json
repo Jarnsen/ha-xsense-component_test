@@ -1238,5 +1238,5 @@
       "description": "設定燈光群組電源狀態。目標應為 SBS50 燈光電源開關。"
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: 備份","description":"移除舊整合之前請先建立備份，然後安裝 Wheemer/ha-xsense 並匯入備份。 [備份]({migration_url})"}}
 }

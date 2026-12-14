@@ -1238,5 +1238,5 @@
       "description": "Ligue ou desligue um grupo de iluminação. Selecione o interruptor de alimentação da iluminação do SBS50 como destino."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Cópia de segurança","description":"Crie uma cópia antes de remover a integração antiga. Depois instale Wheemer/ha-xsense e importe a cópia. [Cópia de segurança]({migration_url})"}}
 }

@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: 백업","description":"기존 통합을 제거하기 전에 백업하세요. 그런 다음 Wheemer/ha-xsense를 설치하고 백업을 가져오세요. [백업]({migration_url})"}}
 }

@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Sigurnosna kopija","description":"Prije uklanjanja stare integracije izradite sigurnosnu kopiju. Zatim instalirajte Wheemer/ha-xsense i uvezite kopiju. [Sigurnosna kopija]({migration_url})"}}
 }

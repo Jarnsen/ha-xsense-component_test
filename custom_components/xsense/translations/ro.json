@@ -1238,5 +1238,5 @@
       "description": "Pornește sau oprește un grup de iluminat. Selectează ca țintă întrerupătorul de alimentare a iluminatului SBS50."
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Copie de siguranță","description":"Creează o copie înainte de a elimina integrarea veche. Apoi instalează Wheemer/ha-xsense și importă copia. [Copie de siguranță]({migration_url})"}}
 }

@@ -1238,5 +1238,5 @@
       }
     }
   },
-  "issues": {}
+  "issues": {"repository_migration": {"title":"X-Sense: Atsarginė kopija","description":"Prieš pašalindami seną integraciją sukurkite atsarginę kopiją. Tada įdiekite Wheemer/ha-xsense ir importuokite kopiją. [Atsarginė kopija]({migration_url})"}}
 }
