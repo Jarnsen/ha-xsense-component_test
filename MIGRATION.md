@@ -1,16 +1,36 @@
 # Moving to Wheemer/ha-xsense
 
-The migration Repair opens **X-Sense Migration**. This upstream version exports
-settings only; it cannot import or modify Marketplace ownership.
+Choose the path that matches your setup. Export/import is only needed if you
+customized X-Sense and want supported customizations restored after deleting its
+Home Assistant config entry. Recording files and media caches are stored
+separately on disk and are not included in the export; switching the HACS package
+does not delete them. A full Home Assistant backup is still prudent.
 
-1. Make a full Home Assistant backup.
-2. Open the Repair link, select the X-Sense account, and choose **Export**.
-3. Confirm the JSON file downloaded. Keep it private, and repeat for every account.
-4. Remove the old integration and its Marketplace installation. Keep automations,
-   scripts, dashboards, and YAML configuration files.
-5. Install Wheemer/ha-xsense and sign in using the same X-Sense account.
-6. Wait for discovery, then open **Configure > Backup** in X-Sense.
-7. Import the saved file, check the preview, and restore.
+## If you have not customized X-Sense
+
+1. In HACS/Marketplace, remove the old Jarnsen repository's downloaded X-Sense
+   package. Do **not** delete the X-Sense entry under **Settings > Devices &
+   services**.
+2. Add [Wheemer/ha-xsense](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Wheemer&repository=ha-xsense&category=integration) as a custom Integration repository.
+3. Download the current release and restart Home Assistant. Keep the existing
+   X-Sense config entry; its account, options, and entity registry remain attached
+   to that entry. Check that devices and entities load.
+
+## If you customized X-Sense
+
+Examples include changed integration options, custom entity/device names, areas,
+labels, disabled/hidden entities, YAML customizations, and automations that refer
+to X-Sense devices or entities.
+
+1. Make a full Home Assistant backup. Open the **Move X-Sense to its new
+   repository** Repair. In **X-Sense Migration**, select each account and choose
+   **Export**. Confirm the JSON file downloaded, keep it private, and repeat for
+   every account.
+2. Only after exporting, delete the old X-Sense entry and remove its Marketplace
+   installation. Keep automations and YAML/package configuration files.
+3. Install Wheemer/ha-xsense and sign in using the same X-Sense account. Wait for
+   discovery, then open **Configure > Backup** in X-Sense.
+4. Import the saved file, check the preview, and restore.
 
 Custom entity IDs, registry customizations, integration settings and supported
 automation references are restored by the destination importer. YAML customizations
