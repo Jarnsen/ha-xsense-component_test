@@ -1,177 +1,180 @@
-/* Migration uses the authenticated frontend APIs, never Marketplace storage. */
-export function stable(value) {
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  if (value && typeof value === "object") return `{${Object.keys(value).sort().map(k => `${JSON.stringify(k)}:${stable(value[k])}`).join(",")}}`;
-  return JSON.stringify(value);
+/* Export-only migration panel for the original integration. */
+export function errorText(error) {
+  for (const value of [error?.body?.message, error?.error?.message, error?.message,
+    error?.body?.error, error?.error, error?.statusText]) {
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  if (typeof error === "string" && error.trim()) return error;
+  return error?.status_code || error?.status
+    ? `Home Assistant returned HTTP ${error.status_code || error.status}`
+    : "Home Assistant did not return a readable error. Check its logs for details.";
 }
 
-export function references(value, ids) {
-  if (typeof value === "string") return ids.some(id => value.includes(id));
-  if (Array.isArray(value)) return value.some(item => references(item, ids));
-  if (value && typeof value === "object") return Object.values(value).some(item => references(item, ids));
-  return false;
-}
-
-export async function collectAutomations(hass, ids) {
-  // Disabled registry entries may have no state object at all.
-  const registry = await hass.callWS({type: "config/entity_registry/list"});
-  const candidates = new Map();
-  for (const entry of registry) {
-    if (entry.entity_id.startsWith("automation.")) candidates.set(entry.entity_id, entry.unique_id);
-  }
-  for (const state of Object.values(hass.states)) {
-    if (state.entity_id.startsWith("automation.") && state.attributes.id) {
-      candidates.set(state.entity_id, state.attributes.id);
-    } else if (state.entity_id.startsWith("automation.") && !candidates.has(state.entity_id)) {
-      candidates.set(state.entity_id, null);
-    }
-  }
-  const exported = [], seen = new Set();
-  for (const [entity, id] of candidates) {
-    if (!id) throw new Error(`Automation ${entity} has no editable ID. Export cannot verify its references.`);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    let config;
-    try {
-      config = await hass.callApi("GET", `config/automation/config/${encodeURIComponent(id)}`);
-    } catch (error) {
-      // Package/YAML automations are not editable through the config endpoint.
-      // Inspect loaded raw config before deciding whether they affect this export.
-      let raw;
-      try { raw = await hass.callWS({type:"automation/config",entity_id:entity}); }
-      catch { throw error; }
-      if (!raw?.config) throw error;
-      if (references(raw.config, ids)) {
-        throw new Error(`Automation ${entity} is YAML/package-managed and references X-Sense. Review it before migrating; it cannot be restored through the automation editor API.`);
-      }
-      continue;
-    }
-    if (references(config, ids)) exported.push({id, config});
-  }
-  return exported;
-}
-
-export async function applyPlan(hass, plan, restoreSettings) {
-  // Preflight every automation before making any change. Config endpoints do
-  // not provide compare-and-swap, so check again immediately before each save.
-  const check = async item => {
-    const current = await hass.callApi("GET", `config/automation/config/${encodeURIComponent(item.id)}`);
-    if (stable(current) === stable(item.after)) return false;
-    if (stable(current) !== stable(item.before)) throw new Error(`Automation ${item.id} changed since export. Import stopped.`);
-    return true;
-  };
-  for (const item of plan.automations) await check(item);
-  const undo = [];
+export async function readRequest(action, stage, timeoutMs = 30000) {
+  let timer;
   try {
-    for (const operation of plan.operations) {
-      await hass.callWS(operation.apply);
-      undo.push(() => hass.callWS(operation.undo));
-    }
-    for (const item of plan.automations) {
-      if (!await check(item)) continue;
-      await hass.callApi("POST", `config/automation/config/${encodeURIComponent(item.id)}`, item.after);
-      undo.push(async () => {
-        const current = await hass.callApi("GET", `config/automation/config/${encodeURIComponent(item.id)}`);
-        if (stable(current) !== stable(item.after)) throw new Error(`Automation ${item.id} changed during rollback`);
-        await hass.callApi("POST", `config/automation/config/${encodeURIComponent(item.id)}`, item.before);
-      });
-    }
-    await restoreSettings();
+    return await Promise.race([
+      Promise.resolve().then(action),
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("The request timed out. No export was downloaded.")),
+          timeoutMs,
+        );
+      }),
+    ]);
   } catch (error) {
-    const failures = [];
-    for (const restore of undo.reverse()) {
-      try { await restore(); } catch (failure) { failures.push(String(failure)); }
-    }
-    throw new Error(`${error.message}${failures.length ? `; rollback incomplete: ${failures.join("; ")}. Keep the export.` : "; acknowledged registry and automation changes rolled back."} The failed request may have reached Home Assistant. Check its state before retrying.`);
+    throw new Error(`${stage}: ${errorText(error)}`);
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+export async function exportData(hass, entry) {
+  const source = await readRequest(
+    () => hass.callApi("GET", `xsense/migration?entry_id=${encodeURIComponent(entry)}`),
+    "Reading X-Sense backup",
+  );
+  if (source?.format !== "xsense-migration" || !Array.isArray(source.devices)
+      || !Array.isArray(source.entities) || !Array.isArray(source.automations)) {
+    throw new Error("The exporter returned an incomplete backup. No file was downloaded.");
+  }
+  return {...source, created_at: new Date().toISOString()};
 }
 
 class XSenseMigrationPanel extends HTMLElement {
   set hass(value) {
     this._hass = value;
-    if (!this.started && this.isConnected) { this.started = true; this.initialize(); }
+    if (!this.started && this.isConnected) {
+      this.started = true;
+      this.initialize();
+    }
   }
+
   connectedCallback() {
-    if (this._hass && !this.started) { this.started = true; this.initialize(); }
+    if (this._hass && !this.started) {
+      this.started = true;
+      this.initialize();
+    }
   }
+
   async initialize() {
     this.attachShadow({mode: "open"});
     this.shadowRoot.innerHTML = `<style>
-      :host{display:block;padding:24px;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family, sans-serif)}
-      main{max-width:780px;margin:auto}h1{font-size:24px}button,select,input{font:inherit;margin:8px 8px 8px 0;padding:8px;max-width:100%}
-      pre{white-space:pre-wrap;overflow-wrap:anywhere}button:disabled{opacity:.5}
-    </style><main><h1>X-Sense Backup</h1>
-      <p id="migration" hidden>Keep a full Home Assistant backup and this export before removing the old integration. Keep your automations. Sign in with the same X-Sense account after installing Wheemer/ha-xsense.</p>
-      <p>The export contains private device and automation configuration. It does not contain your X-Sense login password. Do not upload it to a public issue.</p>
-      <label>Account <select id="account"></select></label><br>
-      <button id="export">Export</button>
-      <section id="import"><label>Backup file <input id="file" type="file" accept="application/json,.json"></label>
-      <button id="preview" disabled>Check import</button><button id="apply" disabled>Restore</button></section>
-      <pre id="status" role="status"></pre></main>`;
-    this.shadowRoot.getElementById("export").onclick = () => this.run(() => this.export());
-    this.shadowRoot.getElementById("preview").onclick = () => this.run(() => this.preview());
-    this.shadowRoot.getElementById("apply").onclick = () => this.run(() => this.apply());
-    this.shadowRoot.getElementById("file").onchange = () => {
-      this.plan = null;
-      this.shadowRoot.getElementById("preview").disabled = false;
-      this.shadowRoot.getElementById("apply").disabled = true;
-    };
-    this.shadowRoot.getElementById("account").onchange = () => {
-      this.plan = null;
-      this.shadowRoot.getElementById("apply").disabled = true;
-    };
-    await this.run(async () => {
-      const metadata = await this._hass.callApi("GET", "xsense/migration");
-      if (metadata.export_only) this.shadowRoot.querySelector("h1").textContent = "X-Sense Migration";
-      this.shadowRoot.getElementById("migration").hidden = !metadata.export_only;
-      this.shadowRoot.getElementById("import").hidden = metadata.export_only;
-      for (const entry of metadata.entries) {
-        const option = document.createElement("option");
-        option.value = entry.id; option.textContent = entry.title;
-        this.shadowRoot.getElementById("account").append(option);
+      :host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100%;font-family:var(--ha-font-family-body,Roboto,sans-serif)}
+      *{box-sizing:border-box}[hidden]{display:none!important}
+      header{height:64px;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--divider-color)}
+      h1{font-size:20px;font-weight:500;margin:0;line-height:1.4}
+      main{max-width:800px;margin:0 auto;padding:24px}
+      section{padding:24px 0;border-bottom:1px solid var(--divider-color)}
+      h2{font-size:18px;font-weight:500;margin:0 0 16px}
+      p{font-size:14px;line-height:1.6;margin:8px 0;color:var(--secondary-text-color)}
+      .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center}
+      #account{display:block;width:100%;max-width:480px;height:56px;padding:0 16px;border:1px solid var(--divider-color);border-radius:4px;background:var(--card-background-color,var(--primary-background-color));color:var(--primary-text-color);font:inherit;font-size:16px}
+      #account:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+      ha-button{max-width:100%}
+      button{height:40px;padding:0 20px;border:1px solid var(--primary-color);border-radius:20px;background:transparent;color:var(--primary-color);font:inherit;font-size:14px;cursor:pointer}
+      button[appearance=accent]{background:var(--primary-color);color:var(--text-primary-color,#fff)}
+      button:disabled{opacity:.45;cursor:default}
+      button:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}
+      #status{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px 0;font-size:14px;line-height:1.6}
+      #status.error{color:var(--error-color)}
+      #account-title{color:var(--primary-text-color);font-weight:500;overflow-wrap:anywhere}
+      @media(max-width:600px){header{padding:0 16px}main{padding:16px}section{padding:20px 0}}
+    </style>
+    <header><ha-menu-button></ha-menu-button><h1>X-Sense Migration</h1></header>
+    <main>
+      <section><h2>X-Sense account</h2><p id="account-title"></p><select id="account" aria-label="X-Sense account" hidden></select></section>
+      <section><h2>Export</h2>
+        <p>Keep this export and a full Home Assistant backup before removing the old integration. Keep your automations and configuration files.</p>
+        <p>Backup files contain private device settings and automation configurations. Do not share them publicly.</p>
+        <div class="actions"><ha-button id="export" appearance="accent" disabled>Export backup</ha-button></div>
+      </section>
+      <div id="status" role="status" aria-live="polite"></div>
+    </main>`;
+    if (!customElements.get("ha-button")) {
+      for (const original of this.shadowRoot.querySelectorAll("ha-button")) {
+        const button = document.createElement("button");
+        for (const attribute of original.attributes) button.setAttribute(attribute.name, attribute.value);
+        button.type = "button";
+        button.textContent = original.textContent;
+        original.replaceWith(button);
       }
+    }
+    this.form = this.shadowRoot.getElementById("account");
+    this.shadowRoot.querySelector("ha-menu-button").hass = this._hass;
+    this.form.addEventListener("change", event => {
+      if (!this.busy) this.selectedEntry = event.target.value;
+    });
+    this.shadowRoot.getElementById("export").onclick = () => this.run(() => this.export());
+    await this.run(async () => {
+      this.status("Loading accounts...");
+      const metadata = await readRequest(
+        () => this._hass.callApi("GET", "xsense/migration"),
+        "Loading accounts",
+      );
+      if (!metadata.export_only) throw new Error("This version does not provide migration export.");
+      if (!Array.isArray(metadata.entries) || !metadata.entries.length) {
+        throw new Error("No X-Sense account is configured.");
+      }
+      this.entries = metadata.entries;
+      this.selectedEntry = this.entries[0].id;
+      const title = this.shadowRoot.getElementById("account-title");
+      title.textContent = this.entries[0].account_label || this.entries[0].title;
+      if (this.entries.length > 1) {
+        for (const entry of this.entries) {
+          this.form.add(new Option(entry.account_label || entry.title, entry.id));
+        }
+        this.form.value = this.selectedEntry;
+        this.form.hidden = false;
+        title.hidden = true;
+      }
+      this.ready = true;
+      this.status("");
     });
   }
-  get entry() { return this.shadowRoot.getElementById("account").value; }
-  status(text) { this.shadowRoot.getElementById("status").textContent = text; }
+
+  get entry() {
+    return this.selectedEntry;
+  }
+
+  status(text, error = false) {
+    const status = this.shadowRoot.getElementById("status");
+    status.textContent = text;
+    status.classList.toggle("error", error);
+    status.setAttribute("role", error ? "alert" : "status");
+  }
+
   async run(action) {
     if (this.busy) return;
     this.busy = true;
-    try { await action(); } catch (error) { this.status(error.message || String(error)); }
-    finally { this.busy = false; }
+    const button = this.shadowRoot.getElementById("export");
+    button.disabled = true;
+    button.loading = true;
+    try {
+      await action();
+    } catch (error) {
+      this.status(errorText(error), true);
+    } finally {
+      this.busy = false;
+      button.disabled = !this.ready;
+      button.loading = false;
+    }
   }
+
   async export() {
-    this.status("Reading configuration...");
-    const source = await this._hass.callApi("GET", `xsense/migration?entry_id=${encodeURIComponent(this.entry)}`);
-    const ids = [...source.devices.map(item => item.id), ...source.entities.flatMap(item => [item.id, item.entity_id])];
-    source.automations = await collectAutomations(this._hass, ids);
-    // Scripts and dashboards may contain device IDs too; do not claim those
-    // references were migrated. Entity-ID references remain valid after restore.
-    source.created_at = new Date().toISOString();
+    this.status("Reading X-Sense settings and saved automation references...");
+    const source = await exportData(this._hass, this.entry);
     const blob = new Blob([JSON.stringify(source, null, 2)], {type: "application/json"});
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "xsense-backup.json";
-    anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-    this.status(`Exported ${source.devices.length} devices, ${source.entities.length} entities and ${source.automations.length} automations. Verify the downloaded file before uninstalling. Scripts, dashboards and templates with internal device IDs need manual review; recorded history and credentials are not exported.`);
-  }
-  async preview() {
-    const file = this.shadowRoot.getElementById("file").files[0];
-    if (!file || file.size > 8 * 1024 * 1024) throw new Error("Choose an export smaller than 8 MiB");
-    this.source = JSON.parse(await file.text());
-    this.plan = await this._hass.callApi("POST", "xsense/migration", {action:"preview", entry_id:this.entry, source:this.source});
-    this.shadowRoot.getElementById("apply").disabled = false;
-    this.status(`Matched ${this.source.devices.length} devices and ${this.source.entities.length} entities. ${this.plan.automations.length} automation configurations checked for reference changes. Close other configuration editors before restoring.`);
-  }
-  async apply() {
-    if (!this.plan || !confirm("Restore X-Sense entity IDs, settings and automation references from this export?")) return;
-    const entry = this.entry;
-    const plan = await this._hass.callApi("POST", "xsense/migration", {action:"preview", entry_id:entry, source:this.source});
-    await applyPlan(this._hass, plan, () => this._hass.callApi("POST", "xsense/migration", {action:"settings", entry_id:entry, source:this.source}));
-    this.plan = null;
-    this.shadowRoot.getElementById("apply").disabled = true;
-    this.status("Import completed. Check your devices and automations, then reload X-Sense. Keep the export and Home Assistant backup.");
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "xsense-backup.json";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    this.status(`Exported ${source.devices.length} devices, ${source.entities.length} entities and ${source.automations.length} automations. Keep the file private. Scripts and dashboards with internal device IDs need manual review.`);
   }
 }
+
 if (globalThis.customElements && !customElements.get("xsense-migration-panel")) {
   customElements.define("xsense-migration-panel", XSenseMigrationPanel);
 }

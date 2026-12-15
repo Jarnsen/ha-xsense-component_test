@@ -3,16 +3,12 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import pytest
-
 from custom_components.xsense import migration_http, migration_mode
 
 
-@pytest.mark.asyncio
-async def test_upstream_import_endpoint_rejects_all_writes():
+def test_upstream_view_exposes_no_import_endpoint():
     view = migration_http.MigrationView(SimpleNamespace())
-    response = await view.post({"hass_user": SimpleNamespace(is_admin=True)})
-    assert response.status == 403
+    assert not hasattr(view, "post")
     assert migration_mode.EXPORT_ONLY is True
 
 
