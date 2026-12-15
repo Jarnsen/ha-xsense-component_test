@@ -13,25 +13,27 @@ from homeassistant.components.http import (
     StaticPathConfig,
     require_admin,
 )
+from homeassistant.config import AUTOMATION_CONFIG_PATH, async_hass_config_yaml
 from homeassistant.core_config import DATA_CUSTOMIZE
-from homeassistant.helpers import area_registry as ar
-from homeassistant.helpers import category_registry as cr
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import instance_id
-from homeassistant.helpers import label_registry as lr
+from homeassistant.util.yaml import load_yaml
 
 from .migration import (
-    DEVICE_FIELDS,
-    ENTITY_FIELDS,
     FORMAT,
     VERSION,
     MigrationError,
-    build_plan,
-    remap_references,
     settings,
 )
 from .migration_mode import EXPORT_ONLY, async_migration_notice
+
+ENTITY_EXPORT_FIELDS = (
+    "name", "icon", "area_id", "labels", "aliases", "device_class",
+    "disabled_by", "hidden_by", "categories",
+)
+DEVICE_EXPORT_FIELDS = ("name_by_user", "area_id", "labels", "disabled_by")
 
 
 def _json_value(value):
@@ -78,7 +80,10 @@ async def snapshot(hass, entry):
     exported_options.setdefault("backup_panel_enabled", False)
     return {
         "format": FORMAT, "version": VERSION, "instance": instance, "title": entry.title,
-        "account": hashlib.sha256(f"{instance}:{email}".encode()).hexdigest(),
+        "account": hashlib.sha256(email.encode()).hexdigest(),
+        # Validate exports made before the account fingerprint was decoupled
+        # from the HA instance. Importers use this only for legacy files.
+        "legacy_account": hashlib.sha256(f"{instance}:{email}".encode()).hexdigest(),
         "settings": exported_options,
         "preferences": {"pref_disable_new_entities": entry.pref_disable_new_entities,
                         "pref_disable_polling": entry.pref_disable_polling},
@@ -87,15 +92,83 @@ async def snapshot(hass, entry):
             for item in entities if DATA_CUSTOMIZE in hass.data
         },
         "entities": [dict(
-            _fields(item, ENTITY_FIELDS), id=item.id, entity_id=item.entity_id,
+            _fields(item, ENTITY_EXPORT_FIELDS), id=item.id, entity_id=item.entity_id,
             unique_id=item.unique_id, device_id=item.device_id,
             options={key: dict(value) for key, value in item.options.items()},
         ) for item in entities if item.platform == "xsense"],
         "devices": [dict(
-            _fields(item, DEVICE_FIELDS), id=item.id,
+            _fields(item, DEVICE_EXPORT_FIELDS), id=item.id,
             identifiers=sorted(item.identifiers),
         ) for item in devices],
     }
+
+
+def _references(value, identifiers):
+    """Include blueprint inputs and template references without rewriting them."""
+    if isinstance(value, str):
+        return any(identifier in value for identifier in identifiers)
+    if isinstance(value, dict):
+        return any(_references(item, identifiers) for item in value.values())
+    if isinstance(value, list):
+        return any(_references(item, identifiers) for item in value)
+    return False
+
+
+def _read_editable_automations(path):
+    """Read the same file as Core's automation editor, once rather than per ID."""
+    return load_yaml(path) if Path(path).is_file() else []
+
+
+def _automation_exports(config, editable, identifiers):
+    if not isinstance(editable, list):
+        raise MigrationError("The automation editor configuration is not a list")
+    saved = {}
+    for item in editable:
+        if not isinstance(item, dict):
+            raise MigrationError("An automation configuration is invalid")
+        if identifier := item.get("id"):
+            identifier = str(identifier)
+            if identifier in saved:
+                raise MigrationError("Duplicate automation IDs require review before export")
+            saved[identifier] = item
+    # Core merges packages and resolves includes before this point. Registry-only
+    # stale entries are not configurations and must not prevent a valid export.
+    candidates = list(editable)
+    for key, value in config.items():
+        if key.split(" ", 1)[0] == "automation":
+            candidates.extend(value if isinstance(value, list) else [value])
+    exported = {}
+    for item in candidates:
+        if not _references(item, identifiers):
+            continue
+        identifier = str(item.get("id", "")) if isinstance(item, dict) else ""
+        if not identifier or saved.get(identifier) != item:
+            raise MigrationError(
+                "An X-Sense automation is YAML/package-managed and needs manual review before migration"
+            )
+        exported[identifier] = {"id": identifier, "config": deepcopy(item)}
+    return list(exported.values())
+
+
+async def export_snapshot(hass, entry):
+    """Collect configuration without downloading registries or N YAML rereads."""
+    try:
+        config = await async_hass_config_yaml(hass)
+        editable = await hass.async_add_executor_job(
+            _read_editable_automations, hass.config.path(AUTOMATION_CONFIG_PATH)
+        )
+        source = await snapshot(hass, entry)
+        identifiers = [item["id"] for item in source["devices"]]
+        identifiers.extend(value for item in source["entities"]
+                           for value in (item["id"], item["entity_id"]))
+        source["automations"] = await hass.async_add_executor_job(
+            _automation_exports, config, editable, identifiers
+        )
+        return source
+    except (HomeAssistantError, OSError, ValueError) as error:
+        if isinstance(error, MigrationError):
+            raise
+        raise MigrationError("Home Assistant configuration could not be read; check its YAML configuration") from error
 
 
 class MigrationView(HomeAssistantView):
@@ -117,93 +190,14 @@ class MigrationView(HomeAssistantView):
     async def get(self, request):
         if identifier := request.query.get("entry_id"):
             try:
-                return self.json(await snapshot(self.hass, self._entry(identifier)))
+                return self.json(await export_snapshot(self.hass, self._entry(identifier)))
             except MigrationError as error:
                 return self.json_message(str(error), 400)
         return self.json({"export_only": EXPORT_ONLY, "entries": [
-            {"id": entry.entry_id, "title": entry.title}
+            {"id": entry.entry_id, "title": entry.title,
+             "account_label": str(entry.data.get("email", "")).strip() or entry.title}
             for entry in self.hass.config_entries.async_entries("xsense")
         ]})
-
-    @require_admin
-    async def post(self, request):
-        if EXPORT_ONLY:
-            return self.json_message("This version only exports", 403)
-        if request.content_length and request.content_length > 8 * 1024 * 1024:
-            return self.json_message("Migration file too large", 413)
-        try:
-            body = await request.json()
-            if not isinstance(body, dict) or not isinstance(body.get("source"), dict):
-                raise MigrationError("Choose a valid X-Sense backup file")
-            entry = self._entry(body["entry_id"])
-            current = await snapshot(self.hass, entry)
-            source = body["source"]
-            if not isinstance(source.get("title", entry.title), str):
-                raise MigrationError("Invalid account title")
-            for record in [*source.get("devices", []), *source.get("entities", [])]:
-                if record.get("area_id") and ar.async_get(self.hass).async_get_area(record["area_id"]) is None:
-                    raise MigrationError("An exported area no longer exists; restore it before importing")
-                for label in record.get("labels", []):
-                    if lr.async_get(self.hass).async_get_label(label) is None:
-                        raise MigrationError("An exported label no longer exists; restore it before importing")
-                for scope, category in record.get("categories", {}).items():
-                    if cr.async_get(self.hass).async_get_category(scope=scope, category_id=category) is None:
-                        raise MigrationError("An exported category no longer exists; restore it before importing")
-            for entity_id, custom in source.get("yaml_customizations", {}).items():
-                current_custom = (self.hass.data[DATA_CUSTOMIZE].get(entity_id)
-                                  if DATA_CUSTOMIZE in self.hass.data else {})
-                if current_custom != custom:
-                    raise MigrationError(f"YAML customizations changed for {entity_id}; restore them from the export before importing")
-            preferences = source.get("preferences", {})
-            if (set(preferences) - {"pref_disable_new_entities", "pref_disable_polling"}
-                    or any(type(value) is not bool for value in preferences.values())):
-                raise MigrationError("Invalid integration preferences")
-            plan = build_plan(source, current, set(er.async_get(self.hass).entities))
-            plan["automations"] = [
-                {"id": item["id"], "before": item["config"],
-                 "after": remap_references(item["config"], plan["replacements"])}
-                for item in source.get("automations", [])
-            ]
-            await validate_settings(self.hass, plan["settings"])
-            if body.get("action") == "settings":
-                restored = plan["settings"]
-                options = dict(entry.options)
-                options.update(restored)
-                self.hass.config_entries.async_update_entry(
-                    entry, title=source.get("title", entry.title), options=options, **preferences
-                )
-                from homeassistant.helpers import issue_registry as ir
-                ir.async_delete_issue(self.hass, "xsense", "repository_migration")
-                return self.json({"restored": True})
-            if body.get("action") != "preview":
-                raise MigrationError("Unsupported migration action")
-            return self.json(plan)
-        except (MigrationError, KeyError, TypeError, ValueError) as error:
-            return self.json_message(str(error), 400)
-
-
-async def validate_settings(hass, restored):
-    """Validate before any registry edit; do filesystem validation off-loop."""
-    from .config_flow import _validated_options, options_schema
-    from .local_transport import restore_local_devices
-
-    if "backup_panel_enabled" in restored and type(restored["backup_panel_enabled"]) is not bool:
-        raise MigrationError("Invalid backup panel setting")
-
-    camera = {key: value for key, value in restored.items() if key.startswith("recording_")}
-    try:
-        validated = options_schema(camera)(camera)
-    except Exception as error:
-        raise MigrationError("Invalid recording settings") from error
-    if not await hass.async_add_executor_job(_validated_options, validated):
-        raise MigrationError("Recording storage path is not valid")
-    local = restored.get("local_mqtt_only", {})
-    if not isinstance(local, dict) or len(restore_local_devices(restored)) != len(local):
-        raise MigrationError("Invalid local MQTT device settings")
-    stations = restored.get("local_mqtt_stations", [])
-    if not isinstance(stations, list) or not all(isinstance(item, str) for item in stations):
-        raise MigrationError("Invalid local MQTT station settings")
-
 
 async def async_register_migration(hass):
     """Register an admin migration panel without changing the live account."""
