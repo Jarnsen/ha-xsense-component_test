@@ -443,7 +443,7 @@
   "issues": {
     "repository_migration": {
       "title": "Move X-Sense to its new repository",
-      "description": "Export/import is only needed if you customized X-Sense settings, devices/entities, or automation references and plan to delete this Home Assistant entry; having cameras alone does not require it. If you did not customize X-Sense, switch the HACS repository source and keep this entry; no export/import is needed. Future X-Sense updates are available from Wheemer/ha-xsense. For a customized setup, create a Home Assistant backup and [download your X-Sense migration export]({migration_url}) before deleting this entry. Then install Wheemer/ha-xsense, sign in with the same account, and import the export. Your current installation continues to operate; this notice does not disable alarms."
+      "description": "Export/import is only needed if you customized X-Sense settings, devices/entities, or automation references and plan to delete this Home Assistant entry. If you did not customize X-Sense, switch the HACS repository source and keep this entry; no export/import is needed. Future X-Sense updates are available from Wheemer/ha-xsense. For a customized setup, create a Home Assistant backup and [download your X-Sense migration export]({migration_url}) before deleting this entry. Then install Wheemer/ha-xsense, sign in with the same account, and import the export. Your current installation continues to operate; this notice does not disable alarms."
     }
   },
   "entity": {
