@@ -1,8 +1,8 @@
 # Moving to Wheemer/ha-xsense
 
-Choose the path that matches your setup. Export/import is only needed if you
-customized X-Sense and want supported customizations restored after deleting its
-Home Assistant config entry. Recording files and media caches are stored
+Choose the path that matches your setup. Having cameras alone does not require
+export/import. It is only needed if you customized X-Sense and want supported
+customizations restored after deleting its Home Assistant config entry. Recording files and media caches are stored
 separately on disk and are not included in the export; switching the HACS package
 does not delete them. If you delete the config entry, the new entry rebuilds its
 recording index; the export does not restore that index or guarantee every
