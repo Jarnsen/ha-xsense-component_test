@@ -32,7 +32,13 @@
 >
 > Please use that repository for current releases, documentation, and new issue reports. Existing discussions and reports remain available here.
 >
-> Already using this integration? See the **[update guide](https://github.com/Wheemer/ha-xsense/blob/main/UPDATING.md)** before switching repositories so you can preserve your existing configuration and entities.
+> **Moving to Wheemer/ha-xsense? Export before uninstalling this integration.**
+>
+> 1. Make a full Home Assistant backup. Update this integration to **v1.6.9 or newer**, open **Settings > System > Repairs > Move X-Sense to its new repository**, then choose **Export backup** in **X-Sense Migration**. Confirm `xsense-backup.json` downloaded and keep it private.
+> 2. Only after the export is saved, delete the old X-Sense entry under **Settings > Devices & services**, then remove Jarnsen's X-Sense installation in HACS.
+> 3. Install [Wheemer/ha-xsense](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Wheemer&repository=ha-xsense&category=integration), restart Home Assistant, add X-Sense with the same account email, and wait for discovery. Open **Configure > Backup**, choose the file, select **Check import**, review the result, and select **Restore backup**.
+>
+> See the [X-Sense Backup guide](https://github.com/Wheemer/ha-xsense/blob/main/BACKUP.md) for what transfers and what still needs manual review.
 
 ## Overview (English) / Überblick (Deutsch)
 
