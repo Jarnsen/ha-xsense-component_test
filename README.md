@@ -25,7 +25,7 @@
   <img src="custom_components/xsense/brand/logo@2x.png#gh-light-mode-only" width="426" alt="X-Sense">
 </p>
 
-## Continued Development
+## Continued Development / Weiterentwicklung
 
 > [!IMPORTANT]
 > Development and maintenance of this integration continue at **[Wheemer/ha-xsense](https://github.com/Wheemer/ha-xsense)**.
@@ -33,6 +33,13 @@
 > Please use that repository for current releases, documentation, and new issue reports. Existing discussions and reports remain available here.
 >
 > **Export/import is only needed for customized X-Sense setups.** If you changed X-Sense settings or customized devices, entities, or automation references, export before deleting the old Home Assistant entry. Otherwise, switch the HACS repository source and keep the existing entry; no export/import is needed. See the [transfer guide](https://github.com/Wheemer/ha-xsense/blob/main/UPDATING.md#switching-from-jarnsens-repository) for both paths.
+
+> [!IMPORTANT]
+> Entwicklung und Wartung dieser Integration werden unter **[Wheemer/ha-xsense](https://github.com/Wheemer/ha-xsense)** fortgesetzt.
+>
+> Bitte nutzt dieses Repository für aktuelle Versionen, Dokumentation und neue Fehlermeldungen. Bestehende Diskussionen und Meldungen bleiben hier verfügbar.
+>
+> **Export/Import ist nur für individuell angepasste X-Sense-Einrichtungen erforderlich.** Wenn ihr X-Sense-Einstellungen geändert oder Geräte, Entitäten oder Automationsverweise angepasst habt, erstellt vor dem Löschen des alten Home-Assistant-Integrationseintrags einen Export. Andernfalls wechselt die HACS-Repository-Quelle und behaltet den bestehenden Integrationseintrag; Export/Import ist dann nicht erforderlich. Beide Wege sind in der [Umstiegsanleitung](https://github.com/Wheemer/ha-xsense/blob/main/UPDATING.md#switching-from-jarnsens-repository) beschrieben.
 
 ## Overview (English) / Überblick (Deutsch)
 
