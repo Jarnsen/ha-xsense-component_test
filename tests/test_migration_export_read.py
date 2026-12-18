@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock
 import pytest
 
 from custom_components.xsense import migration_http as module
-from custom_components.xsense.migration import MigrationError
 
 
 @pytest.mark.asyncio
@@ -49,15 +48,17 @@ def test_saved_disabled_and_blueprint_automations_are_included_once():
     items = [{"id": "disabled", "triggers": [{"entity_id": "sensor.smoke"}]},
              {"id": "blueprint", "use_blueprint": {"input": {"device": "old-device"}}}]
     result = module._automation_exports({"automation": items}, items, ["sensor.smoke", "old-device"])
-    assert [item["id"] for item in result] == ["disabled", "blueprint"]
+    assert [item["id"] for item in result["automations"]] == ["disabled", "blueprint"]
+    assert result["yaml_automations"] == []
 
 
 def test_unrelated_package_is_not_fatal_but_related_package_is_not_omitted():
     config = {"automation package": [{"id": "package", "actions": [{"entity_id": "light.kitchen"}]}]}
-    assert module._automation_exports(config, [], ["sensor.smoke"]) == []
+    assert module._automation_exports(config, [], ["sensor.smoke"]) == {"automations": [], "yaml_automations": []}
     config["automation package"][0]["actions"][0]["entity_id"] = "sensor.smoke"
-    with pytest.raises(MigrationError, match="YAML/package-managed"):
-        module._automation_exports(config, [], ["sensor.smoke"])
+    result = module._automation_exports(config, [], ["sensor.smoke"])
+    assert result["automations"] == []
+    assert result["yaml_automations"] == config["automation package"]
 
 
 @pytest.mark.asyncio

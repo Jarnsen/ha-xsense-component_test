@@ -22,15 +22,18 @@ test('export requests one complete private backup without reading entity registr
       assert.equal(path, 'xsense/migration?entry_id=account%2F1');
       return {
         format: 'xsense-migration',
-        version: 1,
+        version: 2,
         devices: [{id: 'device'}],
         entities: [{id: 'entity', entity_id: 'sensor.entry'}],
         automations: [{id: 'disabled'}],
+        yaml_automations: [{alias: 'Package', entity_id: 'sensor.entry'}],
       };
     },
   };
   const backup = await exportData(hass, 'account/1');
   assert.equal(backup.automations[0].id, 'disabled');
+  assert.equal(backup.version, 2);
+  assert.deepEqual(backup.yaml_automations, [{alias: 'Package', entity_id: 'sensor.entry'}]);
   assert.ok(backup.created_at);
   assert.equal(reads, 1);
 });

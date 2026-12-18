@@ -38,9 +38,22 @@ conflicts, changed automations and embedded internal IDs require review rather
 than being overwritten. Scripts, dashboards and templates with internal device
 IDs require manual review. Passwords, recordings and history are not exported.
 
-Export includes registered disabled automations. Related package or other
-non-editable YAML automations require manual review before export; keep their
-source files. Restoration is not atomic: acknowledged changes can be rolled back,
+Export includes registered disabled automations and related YAML/package
+automations, including those without an ID. YAML-managed configurations are
+recorded separately and are never sent to Home Assistant's automation editor.
+An automation editor file containing external includes is treated entirely as
+YAML-managed, so those includes cannot be flattened by saving another automation.
+Keep their source files. Ordinary entity-ID references work again after import
+restores those IDs. Internal device/entity-registry references need review before
+uninstalling: if those internal IDs change, the destination importer stops before
+applying changes rather than silently leaving broken references or rewriting YAML.
+Unchanged internal IDs are accepted.
+
+The updated exporter writes backup format version 2, which requires the updated
+destination importer; older importers reject it rather than ignoring its safety
+metadata. Version 1 backups remain supported by the updated importer.
+
+Restoration is not atomic: acknowledged changes can be rolled back,
 but a request whose reply is lost must be checked before retrying.
 
 The Repair does not disable working devices or alarms. Do not uninstall until
