@@ -50,7 +50,7 @@ applying changes rather than silently leaving broken references or rewriting YAM
 Unchanged internal IDs are accepted.
 
 The updated exporter writes backup format version 2, which requires the updated
-destination importer; older importers reject it rather than ignoring its safety
+destination importer in Wheemer/ha-xsense v1.7.8 or newer; older importers reject it rather than ignoring its safety
 metadata. Version 1 backups remain supported by the updated importer.
 
 Restoration is not atomic: acknowledged changes can be rolled back,
