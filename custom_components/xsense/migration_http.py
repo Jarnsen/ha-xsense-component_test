@@ -13,7 +13,7 @@ from homeassistant.components.http import (
     StaticPathConfig,
     require_admin,
 )
-from homeassistant.config import AUTOMATION_CONFIG_PATH, async_hass_config_yaml
+from homeassistant.config import AUTOMATION_CONFIG_PATH, async_hass_config_yaml, find_annotation
 from homeassistant.core_config import DATA_CUSTOMIZE
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -108,7 +108,8 @@ def _references(value, identifiers):
     if isinstance(value, str):
         return any(identifier in value for identifier in identifiers)
     if isinstance(value, dict):
-        return any(_references(item, identifiers) for item in value.values())
+        return any(_references(key, identifiers) or _references(item, identifiers)
+                   for key, item in value.items())
     if isinstance(value, list):
         return any(_references(item, identifiers) for item in value)
     return False
@@ -116,7 +117,32 @@ def _references(value, identifiers):
 
 def _read_editable_automations(path):
     """Read the same file as Core's automation editor, once rather than per ID."""
-    return load_yaml(path) if Path(path).is_file() else []
+    if not Path(path).is_file():
+        return []
+    loaded = load_yaml(path)
+    if loaded is None:
+        return []
+    expected = Path(path).resolve()
+
+    def local_nodes(value):
+        if not isinstance(value, (dict, list)):
+            return True
+        annotation = find_annotation(value, [])
+        if annotation and Path(annotation[0]).resolve() != expected:
+            return False
+        if isinstance(value, dict):
+            for key, item in value.items():
+                annotation = find_annotation(value, [key])
+                if annotation and Path(annotation[0]).resolve() != expected:
+                    return False
+                if not local_nodes(item):
+                    return False
+            return True
+        return all(local_nodes(item) for item in value)
+
+    # Core's editor rewrites the entire file, not just the selected automation.
+    # Any external include makes the whole file YAML-managed for this restore.
+    return loaded if local_nodes(loaded) else []
 
 
 def _automation_exports(config, editable, identifiers):
@@ -138,16 +164,17 @@ def _automation_exports(config, editable, identifiers):
         if key.split(" ", 1)[0] == "automation":
             candidates.extend(value if isinstance(value, list) else [value])
     exported = {}
+    yaml_exports = []
     for item in candidates:
         if not _references(item, identifiers):
             continue
         identifier = str(item.get("id", "")) if isinstance(item, dict) else ""
         if not identifier or saved.get(identifier) != item:
-            raise MigrationError(
-                "An X-Sense automation is YAML/package-managed and needs manual review before migration"
-            )
+            if item not in yaml_exports:
+                yaml_exports.append(deepcopy(item))
+            continue
         exported[identifier] = {"id": identifier, "config": deepcopy(item)}
-    return list(exported.values())
+    return {"automations": list(exported.values()), "yaml_automations": yaml_exports}
 
 
 async def export_snapshot(hass, entry):
@@ -161,9 +188,9 @@ async def export_snapshot(hass, entry):
         identifiers = [item["id"] for item in source["devices"]]
         identifiers.extend(value for item in source["entities"]
                            for value in (item["id"], item["entity_id"]))
-        source["automations"] = await hass.async_add_executor_job(
+        source.update(await hass.async_add_executor_job(
             _automation_exports, config, editable, identifiers
-        )
+        ))
         return source
     except (HomeAssistantError, OSError, ValueError) as error:
         if isinstance(error, MigrationError):

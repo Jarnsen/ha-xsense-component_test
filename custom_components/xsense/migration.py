@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 FORMAT = "xsense-migration"
-VERSION = 1
+VERSION = 2
 OPTION_KEYS = frozenset({
     "backup_panel_enabled",
     "recording_cache_mode", "recording_media_sync_enabled",
