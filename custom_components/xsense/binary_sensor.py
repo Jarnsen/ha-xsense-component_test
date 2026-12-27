@@ -1086,6 +1086,13 @@ class XSenseBinarySensorEntity(XSenseEntity, BinarySensorEntity):
                 )
                 and (self._local_availability_topic is None or self._local_online is True)
             )
+        if self.entity_description.key in (
+            "alarm_status",
+            "smoke_alarm_status",
+            "co_alarm_status",
+        ):
+            if not self._current_entity_is_online():
+                return False
         if self.entity_description.key in ("smoke_alarm_status", "co_alarm_status"):
             device = self._current_entity()
             if getattr(device, "type", None) == "XP0A-MR":

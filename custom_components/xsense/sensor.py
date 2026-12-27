@@ -873,6 +873,13 @@ class XSenseSensorEntity(XSenseEntity, SensorEntity):
     _mqtt_child_state_only = True
     _mqtt_parent_availability_independent = True
 
+    @property
+    def available(self) -> bool:
+        """Mark device_status unavailable when the device or station is offline."""
+        if self.entity_description.key == "device_status":
+            return self._current_entity_is_online()
+        return super().available
+
     def __init__(
         self,
         coordinator: XSenseDataUpdateCoordinator,
